@@ -149,7 +149,6 @@ impl Page {
             .split(|b| *b == b'\n');
         let scope: Value = serde_json::from_slice(lines.next().context("Missing Recall scope.")?)?;
         let stream = hash(serde_json::to_vec(&(
-            2,
             index,
             remote,
             Value::Null,
@@ -166,19 +165,10 @@ impl Page {
             );
             seq.parse::<i64>()?
         };
-        if scope["record_type"] == "scope"
-            && scope["protocol_version"] == 2
-            && scope["changes_version"] != 2
-        {
-            bail!(
-                "Unsupported Recall export changes_version ({}). Upgrade Recall Core to a compatible version.",
-                scope["changes_version"]
-            );
-        }
         ensure!(
             scope["record_type"] == "scope"
                 && scope["protocol_version"] == 2
-                && scope["changes_version"] == 2
+                && scope.get("changes_version").is_none_or(Value::is_null)
                 && scope["index_id"] == index
                 && scope["stream_id"] == stream
                 && scope["after"].as_str() == Some(last.to_string().as_str())

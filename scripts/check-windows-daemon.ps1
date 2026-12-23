@@ -28,8 +28,8 @@ fn main() {
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
     } else {
-        println!(r#"{{"record_type":"scope","protocol_version":2,"changes_version":2,"index_id":"test","stream_id":"63c4f00185b7063e84c4fd1866fc913cbc4675c2ae35599132e5df29ba114f80","after":"0","sources":null,"remote":"github.com/acme/repo","include":"metadata,messages,events-hot","filter_event_files_to_project":true}}"#);
-        println!(r#"{{"record_type":"cursor","count":0,"cursor":"63c4f00185b7063e84c4fd1866fc913cbc4675c2ae35599132e5df29ba114f80.0"}}"#);
+        println!(r#"{{"record_type":"scope","protocol_version":2,"index_id":"test","stream_id":"be2db31447f450e254b57d1a88cff20ebab861dae78dfda748d28c24d7a933cf","after":"0","sources":null,"remote":"github.com/acme/repo","include":"metadata,messages,events-hot","filter_event_files_to_project":true}}"#);
+        println!(r#"{{"record_type":"cursor","count":0,"cursor":"be2db31447f450e254b57d1a88cff20ebab861dae78dfda748d28c24d7a933cf.0"}}"#);
     }
 }
 '@ | Set-Content -LiteralPath $fixture
