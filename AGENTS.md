@@ -24,11 +24,11 @@ Agent, model, or tool identities can appear in `Co-authored-by` trailers, separa
 
 `recall-org/team` is the open-source Apache-2.0 repository for `Recall Team`.
 This repository owns the team control plane, the federated query service, the commit and PR lineage engine, and the `recall-team` client.
-Open-source `samzong/Recall` stays unmodified during work in this repository.
+Open-source `recall-org/Recall` stays unmodified during work in this repository.
 
 Follow these project rules for every change:
 
-- Do not modify files in `samzong/Recall` during work in this repository.
+- Do not modify files in `recall-org/Recall` during work in this repository.
 - Do not commit credentials, customer data, local machine paths, or extracts from a live `recall.db` database.
 - Keep administrative operations in the Team Server Web Admin Console, the Admin API, or the server CLI.
 - Never add administrative commands to the developer `recall` CLI.

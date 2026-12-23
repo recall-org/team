@@ -1,6 +1,6 @@
 # Recall Team
 
-`Recall Team` is the open-source (Apache-2.0) team server and client extension for Recall. `samzong/Recall` stays MIT-licensed for individual developers. `Recall Team` adds team access control, teammate commit lineage, anti-surveillance rules, envelope encryption, and immediate offboarding on top of local AI session indexing.
+`Recall Team` is the open-source (Apache-2.0) team server and client extension for Recall. `recall-org/Recall` stays MIT-licensed for individual developers. `Recall Team` adds team access control, teammate commit lineage, anti-surveillance rules, envelope encryption, and immediate offboarding on top of local AI session indexing.
 
 ## Architecture Overview
 
