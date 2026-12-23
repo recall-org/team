@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f6f7f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eff1f5;
+  --bg-hover: #e9edf4;
+  --bg-active: #dfe7f5;
+  --border: #dfe3eb;
+  --border-strong: #c5cedc;
+  --fg-primary: #111827;
+  --fg-secondary: #475569;
+  --fg-muted: #64748b;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --accent-fg: #ffffff;
+  --status-merged-bg: #ecfdf5;
+  --status-merged-fg: #047857;
+  --status-merged-border: #a7f3d0;
+  --status-open-bg: #eff6ff;
+  --status-open-fg: #1d4ed8;
+  --status-open-border: #bfdbfe;
+  --status-warn-bg: #fffbeb;
+  --status-warn-fg: #b45309;
+  --status-warn-border: #fde68a;
+  --status-danger-bg: #fff1f2;
+  --status-danger-fg: #be123c;
+  --status-danger-border: #fecdd3;
+  --status-neutral-bg: #f1f5f9;
+  --status-neutral-fg: #475569;
+  --status-neutral-border: #cbd5e1;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --bg-canvas: #0b0e14;
+  --bg-surface: #11161f;
+  --bg-subtle: #0e121a;
+  --bg-hover: #171e2b;
+  --bg-active: #1d2738;
+  --border: #1e2636;
+  --border-strong: #2d384c;
+  --fg-primary: #edf2f7;
+  --fg-secondary: #9aa6b8;
+  --fg-muted: #707d92;
+  --accent: #529bff;
+  --accent-hover: #73b0ff;
+  --accent-soft: rgba(82, 155, 255, 0.14);
+  --accent-fg: #08111f;
+  --status-merged-bg: rgba(16, 185, 129, 0.14);
+  --status-merged-fg: #34d399;
+  --status-merged-border: rgba(16, 185, 129, 0.3);
+  --status-open-bg: rgba(59, 130, 246, 0.16);
+  --status-open-fg: #60a5fa;
+  --status-open-border: rgba(59, 130, 246, 0.32);
+  --status-warn-bg: rgba(245, 158, 11, 0.15);
+  --status-warn-fg: #fbbf24;
+  --status-warn-border: rgba(245, 158, 11, 0.3);
+  --status-danger-bg: rgba(244, 63, 94, 0.16);
+  --status-danger-fg: #fb7185;
+  --status-danger-border: rgba(244, 63, 94, 0.32);
+  --status-neutral-bg: rgba(148, 163, 184, 0.13);
+  --status-neutral-fg: #94a3b8;
+  --status-neutral-border: rgba(148, 163, 184, 0.25);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+code,
+pre,
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--fg-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background-color: rgba(7, 10, 16, 0.62);
+}
+
+@layer components {
+  .console-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .console-table thead th {
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    background-color: var(--bg-subtle);
+  }
+
+  .console-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--fg-primary);
+  }
+
+  .console-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .console-table tbody tr:hover td {
+    background-color: var(--bg-hover);
+  }
+
+  .console-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--fg-primary);
+    font-size: 13px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .console-input::placeholder {
+    color: var(--fg-muted);
+  }
+
+  .console-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .console-select {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--fg-primary);
+    font-size: 13px;
+  }
+
+  .console-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+}

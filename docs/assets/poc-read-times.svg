@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" role="img" aria-labelledby="title summary" viewBox="0 0 480 229">
+<title id="title">Read latency by repository access</title>
+<desc id="summary">End-to-end p95 for members with access to 44 and 500 repositories, respectively. Exact search took 149 and 157 ms. Common term took 260 and 312 ms. Open session took 99 and 104 ms.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#142e47;font-variant-numeric:tabular-nums}.strong{font-weight:600}.sub{fill:#405b73}.value{fill:#245f97;font-weight:600}@media (min-width:600px){text{font-size:14px}}</style>
+<rect width="480" height="229" fill="#fff"/>
+<text x="10" y="26" class="strong">Read p95 (ms)</text>
+<rect x="163" y="14" width="19" height="10" fill="#73869a"/>
+<text x="189" y="26" class="sub">44 repos</text>
+<rect x="325" y="14" width="19" height="10" fill="#245f97"/>
+<text x="351" y="26" class="sub">500 repos</text>
+<text x="10" y="76" class="strong">Exact search</text>
+<rect x="163" y="53" width="114.73" height="10" fill="#73869a"/>
+<text x="286.73" y="65" class="sub">149</text>
+<rect x="163" y="77" width="120.89" height="10" fill="#245f97"/>
+<text x="292.89" y="89" class="value">157</text>
+<text x="10" y="136" class="strong">Common term</text>
+<rect x="163" y="113" width="200.2" height="10" fill="#73869a"/>
+<text x="372.2" y="125" class="sub">260</text>
+<rect x="163" y="137" width="240.24" height="10" fill="#245f97"/>
+<text x="412.24" y="149" class="value">312</text>
+<text x="10" y="196" class="strong">Open session</text>
+<rect x="163" y="173" width="76.23" height="10" fill="#73869a"/>
+<text x="248.23" y="185" class="sub">99</text>
+<rect x="163" y="197" width="80.08" height="10" fill="#245f97"/>
+<text x="252.08" y="209" class="value">104</text>
+</svg>

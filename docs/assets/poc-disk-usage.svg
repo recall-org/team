@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" role="img" aria-labelledby="title summary" viewBox="0 0 480 224">
+<title id="title">PostgreSQL storage for 50,037 sessions</title>
+<desc id="summary">The 20-repository database used 275.54 MiB. Search index used 124.43 MiB. Sessions used 123.76 MiB. Search metadata used 15.78 MiB. Other space used 11.57 MiB.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#142e47;font-variant-numeric:tabular-nums}.strong{font-weight:600}.sub{fill:#405b73}.value{fill:#245f97;font-weight:600}@media (min-width:600px){text{font-size:14px}}</style>
+<rect width="480" height="224" fill="#fff"/>
+<text x="10" y="26" class="strong">Database storage</text>
+<text x="381" y="26" class="sub" text-anchor="end">MiB</text>
+<text x="469" y="26" class="sub" text-anchor="end">Share</text>
+<text x="10" y="65">Search index</text>
+<rect x="181" y="53" width="121.94" height="11" fill="#245f97"/>
+<text x="381" y="65" class="value" text-anchor="end">124.43</text>
+<text x="469" y="65" class="sub" text-anchor="end">45.2%</text>
+<text x="10" y="109">Sessions</text>
+<rect x="181" y="97" width="121.28" height="11" fill="#245f97"/>
+<text x="381" y="109" class="value" text-anchor="end">123.76</text>
+<text x="469" y="109" class="sub" text-anchor="end">44.9%</text>
+<text x="10" y="153">Search metadata</text>
+<rect x="181" y="141" width="15.46" height="11" fill="#245f97"/>
+<text x="381" y="153" class="value" text-anchor="end">15.78</text>
+<text x="469" y="153" class="sub" text-anchor="end">5.7%</text>
+<text x="10" y="197">Other space</text>
+<rect x="181" y="185" width="11.34" height="11" fill="#245f97"/>
+<text x="381" y="197" class="value" text-anchor="end">11.57</text>
+<text x="469" y="197" class="sub" text-anchor="end">4.2%</text>
+</svg>

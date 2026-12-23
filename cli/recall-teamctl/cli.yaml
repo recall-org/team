@@ -1,0 +1,19 @@
+cli:
+  name: recall-teamctl
+  short: "CLI for the Recall Team control plane API"
+  command_path: auto
+
+auth:
+  default_type: bearer
+  validate:
+    method: GET
+    path: /v1/me
+    assert:
+      field: user_id
+      non_empty: true
+    display:
+      username_field: email
+      fallback_field: user_id
+
+skill:
+  bundle: true

@@ -1,0 +1,14 @@
+.env
+.env.*
+.cache/
+cli/recall-teamctl/.cache/
+.local/
+.DS_Store
+bin/
+coverage/
+target/
+node_modules/
+dist/
+web/node_modules/
+web/dist/
+web/.vite/

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" role="img" aria-labelledby="title summary" viewBox="0 0 480 297">
+<title id="title">HTTP latency in two historical 20-repository tests</title>
+<desc id="summary">Earlier and later HTTP p95 values in milliseconds. Messages changed from 179.68 to 95.25. Sessions changed from 155.81 to 82.70. File history changed from 90.14 to 67.16. Dashboard changed from 116.38 to 177.43.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#142e47;font-variant-numeric:tabular-nums}.strong{font-weight:600}.sub{fill:#405b73}.value{fill:#245f97;font-weight:600}.rise{fill:#a33e16;font-weight:600}@media (min-width:600px){text{font-size:14px}}</style>
+<rect width="480" height="297" fill="#fff"/>
+<text x="10" y="26" class="strong">HTTP p95 (ms)</text>
+<rect x="163" y="14" width="19" height="10" fill="#73869a"/>
+<text x="189" y="26" class="sub">Earlier</text>
+<rect x="325" y="14" width="19" height="10" fill="#245f97"/>
+<text x="351" y="26" class="sub">Later</text>
+<text x="10" y="65" class="strong">Messages</text>
+<text x="10" y="89" class="sub">−47%</text>
+<rect x="163" y="53" width="221.01" height="10" fill="#73869a"/>
+<text x="393.01" y="65" class="sub">179.68</text>
+<rect x="163" y="77" width="117.16" height="10" fill="#245f97"/>
+<text x="289.16" y="89" class="value">95.25</text>
+<text x="10" y="127" class="strong">Sessions</text>
+<text x="10" y="151" class="sub">−47%</text>
+<rect x="163" y="115" width="191.65" height="10" fill="#73869a"/>
+<text x="363.65" y="127" class="sub">155.81</text>
+<rect x="163" y="139" width="101.72" height="10" fill="#245f97"/>
+<text x="273.72" y="151" class="value">82.70</text>
+<text x="10" y="189" class="strong">File history</text>
+<text x="10" y="213" class="sub">−25%</text>
+<rect x="163" y="177" width="110.87" height="10" fill="#73869a"/>
+<text x="282.87" y="189" class="sub">90.14</text>
+<rect x="163" y="201" width="82.61" height="10" fill="#245f97"/>
+<text x="254.61" y="213" class="value">67.16</text>
+<text x="10" y="251" class="strong">Dashboard</text>
+<text x="10" y="275" class="rise">+52%</text>
+<rect x="163" y="239" width="143.15" height="10" fill="#73869a"/>
+<text x="315.15" y="251" class="sub">116.38</text>
+<rect x="163" y="263" width="218.24" height="10" fill="#245f97"/>
+<text x="390.24" y="275" class="value">177.43</text>
+</svg>

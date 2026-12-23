@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" role="img" aria-labelledby="title summary" viewBox="0 0 480 255">
+<title id="title">Read latency at p99 in five-minute windows</title>
+<desc id="summary">Each bar covers 3,000 reads. Fifteen of 122 windows exceeded the 600 ms target. The highest p99 was 932 ms between 7 hours 40 minutes and 7 hours 45 minutes.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#142e47;font-variant-numeric:tabular-nums}.strong{font-weight:600}.sub{fill:#405b73}.value{fill:#245f97;font-weight:600}.high{fill:#a33e16;font-weight:600}@media (min-width:600px){text{font-size:14px}}</style>
+<rect width="480" height="255" fill="#fff"/>
+<text x="10" y="26" class="strong">Read p99 by 5-minute interval</text>
+<text x="78" y="218" class="sub" text-anchor="end">0 ms</text>
+<text x="78" y="167" class="sub" text-anchor="end">300 ms</text>
+<text x="78" y="116" class="high" text-anchor="end">600 ms</text>
+<text x="78" y="65" class="sub" text-anchor="end">900 ms</text>
+<path stroke="#245f97" stroke-width="2.3" fill="none" d="M90 212V168.32 M93 212V180.76 M96 212V179.98 M99 212V181.32 M102 212V176.15 M105 212V173.04 M108 212V160.30 M111 212V172.25
+M114 212V161.56 M117 212V164.04 M120 212V159.72 M123 212V167.60 M126 212V161.86 M129 212V168.47 M132 212V163.51 M135 212V165.23
+M138 212V163.39 M141 212V167.19 M144 212V167.32 M147 212V165.99 M150 212V161.73 M156 212V167.46 M159 212V164.72 M162 212V161.21
+M165 212V165.26 M168 212V164.38 M171 212V166.76 M174 212V162.59 M177 212V165.69 M180 212V163.33 M183 212V162.84 M186 212V162.57
+M189 212V163.41 M192 212V163.79 M195 212V166.09 M198 212V158.61 M201 212V166.67 M204 212V162.21 M207 212V164.46 M210 212V162.04
+M213 212V160.88 M216 212V161.99 M219 212V162.87 M222 212V164.73 M228 212V158.77 M234 212V156.22 M237 212V164.47 M240 212V131.75
+M246 212V158.83 M249 212V165.83 M252 212V163.02 M255 212V161.46 M258 212V166.38 M264 212V162.16 M267 212V116.67 M270 212V143.18
+M276 212V163.12 M279 212V162.83 M282 212V167.64 M285 212V168.27 M288 212V165.60 M291 212V165.27 M294 212V166.17 M300 212V141.88
+M303 212V164.07 M306 212V161.35 M309 212V166.08 M312 212V165.08 M315 212V161.23 M318 212V164.82 M321 212V161.77 M324 212V164.32
+M327 212V164.34 M333 212V166.38 M336 212V115.70 M339 212V162.40 M342 212V162.44 M345 212V163.10 M348 212V162.11 M351 212V164.00
+M354 212V163.36 M357 212V163.69 M363 212V165.49 M369 212V163.78 M375 212V160.77 M378 212V162.55 M381 212V117.44 M384 212V154.05
+M390 212V174.71 M393 212V173.40 M396 212V170.52 M399 212V167.30 M402 212V123.16 M405 212V163.20 M408 212V117.31 M411 212V168.33
+M414 212V141.00 M417 212V165.49 M420 212V164.35 M429 212V160.68 M432 212V155.24 M435 212V156.50 M441 212V157.34 M444 212V160.44
+M447 212V128.69 M450 212V156.67 M453 212V135.47"/>
+<path stroke="#a33e16" stroke-width="2.3" fill="none" d="M153 212V101.67 M225 212V106.62 M231 212V104.16 M243 212V86.57 M261 212V69.09 M273 212V83.10 M297 212V92.10 M330 212V77.94
+M360 212V77.84 M366 212V53.56 M372 212V102.49 M387 212V65.37 M423 212V75.31 M426 212V78.65 M438 212V61.55"/>
+<path d="M88 110H455" stroke="#a33e16" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="366" y="41" class="high" text-anchor="middle">932 ms</text>
+<text x="88" y="241" class="sub" text-anchor="middle">0 h</text>
+<text x="160" y="241" class="sub" text-anchor="middle">2 h</text>
+<text x="232" y="241" class="sub" text-anchor="middle">4 h</text>
+<text x="304" y="241" class="sub" text-anchor="middle">6 h</text>
+<text x="376" y="241" class="sub" text-anchor="middle">8 h</text>
+<text x="448" y="241" class="sub" text-anchor="middle">10 h</text>
+</svg>

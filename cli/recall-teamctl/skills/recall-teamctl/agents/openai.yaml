@@ -1,0 +1,4 @@
+interface:
+  display_name: "recall-teamctl CLI"
+  short_description: "Use the recall-teamctl generated CLI"
+  default_prompt: "Use $recall-teamctl to find and run the right recall-teamctl command."

@@ -1,0 +1,26 @@
+sources:
+  team:
+    local_path: ../../../openapi
+    default_hostname: http://127.0.0.1:8080
+    backend: openapi3
+    openapi3:
+      files: [openapi.yaml]
+      expose:
+        tags:
+          - Health
+          - Auth
+          - Workspace
+          - Projects
+          - Lineage
+          - Sessions
+          - Query
+          - Admin
+      tag_groups:
+        Health: health
+        Auth: identity
+        Workspace: workspace
+        Projects: projects
+        Lineage: lineage
+        Sessions: sessions
+        Query: query
+        Admin: admin

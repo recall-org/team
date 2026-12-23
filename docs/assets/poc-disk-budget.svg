@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" role="img" aria-labelledby="title summary" viewBox="0 0 480 289">
+<title id="title">Estimated disk space by team size</title>
+<desc id="summary">Cumulative disk estimates in GiB after one and three years. 500 members need about 26 and 77 GiB. 1,000 members need about 52 and 155 GiB. 3,000 members need about 155 and 465 GiB. 10,000 members need about 516 and 1,549 GiB.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#142e47;font-variant-numeric:tabular-nums}.strong{font-weight:600}.sub{fill:#405b73}.value{fill:#245f97;font-weight:600}@media (min-width:600px){text{font-size:14px}}</style>
+<rect width="480" height="289" fill="#fff"/>
+<text x="10" y="26" class="strong">Members</text>
+<rect x="163" y="14" width="19" height="10" fill="#73869a"/>
+<text x="189" y="26" class="sub">1 year (GiB)</text>
+<rect x="325" y="14" width="19" height="10" fill="#245f97"/>
+<text x="351" y="26" class="sub">3 years (GiB)</text>
+<text x="10" y="76" class="strong">500</text>
+<rect x="163" y="53" width="3.9" height="10" fill="#73869a"/>
+<text x="175.9" y="65" class="sub">26</text>
+<rect x="163" y="77" width="11.55" height="10" fill="#245f97"/>
+<text x="183.55" y="89" class="value">77</text>
+<text x="10" y="136" class="strong">1,000</text>
+<rect x="163" y="113" width="7.8" height="10" fill="#73869a"/>
+<text x="179.8" y="125" class="sub">52</text>
+<rect x="163" y="137" width="23.25" height="10" fill="#245f97"/>
+<text x="195.25" y="149" class="value">155</text>
+<text x="10" y="196" class="strong">3,000</text>
+<rect x="163" y="173" width="23.25" height="10" fill="#73869a"/>
+<text x="195.25" y="185" class="sub">155</text>
+<rect x="163" y="197" width="69.75" height="10" fill="#245f97"/>
+<text x="241.75" y="209" class="value">465</text>
+<text x="10" y="256" class="strong">10,000</text>
+<rect x="163" y="233" width="77.4" height="10" fill="#73869a"/>
+<text x="249.4" y="245" class="sub">516</text>
+<rect x="163" y="257" width="232.35" height="10" fill="#245f97"/>
+<text x="404.35" y="269" class="value">1,549</text>
+</svg>

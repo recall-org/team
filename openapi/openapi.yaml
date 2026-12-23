@@ -1,0 +1,2739 @@
+openapi: 3.0.3
+info:
+  title: Recall Team API
+  version: 1.0.0
+  description: |
+    Canonical HTTP API contract for the Recall Team control plane (`recall-team-server`),
+    browser console (`team-ui`), and operator CLI (`recall-teamctl`).
+
+    Authentication for `/v1/*` endpoints accepts either:
+    - `Authorization: Bearer <rtk_...>` API token (CLI / developer daemon / automation), or
+    - `Cookie: recall_team_session=<ws_...>` HttpOnly browser session cookie.
+      State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) authenticated with a browser
+      session cookie must also send the matching `X-CSRF-Token` header.
+servers:
+  - url: http://127.0.0.1:8080
+security:
+  - bearerAuth: []
+  - sessionCookie: []
+tags:
+  - name: Health
+    description: Server liveness and readiness checks.
+  - name: Auth
+    description: Invite activation, API identity, and browser session lifecycle.
+  - name: Workspace
+    description: Member workspace dashboard overview.
+  - name: Projects
+    description: Repository project discovery, enablement, and project detail views.
+  - name: Lineage
+    description: Pull request and commit AI session lineage lookup.
+  - name: Sessions
+    description: Decrypted session transcript viewing and retraction.
+  - name: Query
+    description: Federated encrypted session, message, and file history search.
+  - name: Admin
+    description: Tenant administration for groups, users, invites, KMS keys, PII rules, GitHub webhooks, audit logs, and retracted data purges.
+  - name: Ingest
+    description: Client daemon session upload and retraction endpoints.
+  - name: Webhooks
+    description: GitHub webhook receivers.
+paths:
+  /healthz:
+    get:
+      operationId: Health_Get
+      tags: [Health]
+      summary: Check server health
+      description: Returns plain-text server readiness after verifying database connectivity and shutdown state.
+      security: []
+      responses:
+        "200":
+          description: Server and database are ready.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: ok
+        "503":
+          description: Server is shutting down or database is unavailable.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: db unavailable
+
+  /v1/auth/activate:
+    post:
+      operationId: Auth_Activate
+      tags: [Auth]
+      summary: Activate an invite code
+      description: Consumes a one-time invite code, activates or creates the user account, and issues a bearer API token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivateInviteRequest"
+      responses:
+        "200":
+          description: Invite activated and API token issued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivateInviteResponse"
+        "401":
+          description: Invite code is invalid, expired, or already used.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/auth/web-ticket:
+    post:
+      operationId: Auth_CreateWebTicket
+      tags: [Auth]
+      summary: Create a one-time browser sign-in ticket
+      description: Issues a short-lived one-time sign-in URL pointing to the UI ticket redemption page (`/login/ticket?t=...`).
+      responses:
+        "200":
+          description: One-time sign-in ticket created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebTicketResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Account revoked or forbidden.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/auth/session:
+    post:
+      operationId: Auth_CreateSession
+      tags: [Auth]
+      summary: Create a browser session from an API token
+      description: Exchanges an `rtk_...` API token for an `HttpOnly; SameSite=Lax; Path=/` session cookie and returns user identity and CSRF token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBrowserSessionRequest"
+      responses:
+        "200":
+          description: Browser session created and session cookie set.
+          headers:
+            Set-Cookie:
+              description: HttpOnly session cookie (`recall_team_session`).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrowserSessionResponse"
+        "401":
+          description: Invalid or unknown API token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Account has been revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+    get:
+      operationId: Auth_GetSession
+      tags: [Auth]
+      summary: Get the current authenticated session
+      description: Returns authenticated user identity, admin flag, and CSRF token for browser hydration.
+      responses:
+        "200":
+          description: Current authenticated session details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentSessionResponse"
+        "401":
+          description: Not authenticated or session expired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Account has been revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+    delete:
+      operationId: Auth_DeleteSession
+      tags: [Auth]
+      summary: Sign out and revoke the browser session
+      description: Revokes the active browser session and clears the `recall_team_session` cookie. Requires `X-CSRF-Token` when authenticated via cookie.
+      responses:
+        "204":
+          description: Session revoked and cookie cleared.
+          headers:
+            Set-Cookie:
+              description: Clearing cookie (`Max-Age=0`).
+              schema:
+                type: string
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Invalid CSRF token or account revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/auth/session/ticket:
+    post:
+      operationId: Auth_RedeemSessionTicket
+      tags: [Auth]
+      summary: Redeem a one-time browser sign-in ticket
+      description: Consumes a one-time `wtk_...` ticket, sets the `HttpOnly; SameSite=Lax; Path=/` session cookie, and returns session details.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemWebTicketRequest"
+      responses:
+        "200":
+          description: Ticket redeemed and browser session created.
+          headers:
+            Set-Cookie:
+              description: HttpOnly session cookie (`recall_team_session`).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrowserSessionResponse"
+        "401":
+          description: Ticket is invalid, expired, or already used.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Account has been revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/me:
+    get:
+      operationId: Auth_Me
+      tags: [Auth]
+      summary: Get current user profile and accessible projects
+      description: Returns authenticated identity, tenant policy metadata, and accessible projects.
+      responses:
+        "200":
+          description: Current user identity and policy details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Account revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/dashboard:
+    get:
+      operationId: Workspace_Dashboard
+      tags: [Workspace]
+      summary: Get member workspace dashboard
+      description: Returns accessible projects with activity counts, up to 25 recent pull requests, and up to 15 recent active sessions with decrypted titles and excerpts.
+      responses:
+        "200":
+          description: Workspace dashboard data.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Account revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/projects:
+    get:
+      operationId: Projects_List
+      tags: [Projects]
+      summary: List accessible projects
+      description: Returns all projects accessible to the authenticated user.
+      responses:
+        "200":
+          description: Accessible projects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectSummary"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/projects/enable:
+    post:
+      operationId: Projects_Enable
+      tags: [Projects]
+      summary: Enable or register a repository project
+      description: Registers a repository within a corporate group namespace or binds aliases to an existing accessible project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnableProjectRequest"
+      responses:
+        "200":
+          description: Project enabled and tenant sync configuration returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnableProjectResponse"
+        "400":
+          description: Invalid repository remote.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Outside corporate namespace, insufficient role, or project revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "409":
+          description: Remote alias already bound to another project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/projects/{project_id}:
+    parameters:
+      - name: project_id
+        in: path
+        required: true
+        description: Unique project identifier.
+        schema:
+          type: string
+    get:
+      operationId: Projects_Get
+      tags: [Projects]
+      summary: Get project details, pull requests, and sessions
+      description: Returns project metadata, up to 50 recent pull requests, and up to 50 recent active sessions with decrypted titles and excerpts.
+      responses:
+        "200":
+          description: Project details and recent activity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetailResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Project not found or not accessible.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/projects/{project_id}/pulls/{pr_number}/lineage:
+    parameters:
+      - name: project_id
+        in: path
+        required: true
+        description: Unique project identifier.
+        schema:
+          type: string
+      - name: pr_number
+        in: path
+        required: true
+        description: Pull request number within the project.
+        schema:
+          type: integer
+          format: int64
+    get:
+      operationId: Lineage_GetPullRequest
+      tags: [Lineage]
+      summary: Get pull request AI session lineage
+      description: Returns pull request metadata and correlated AI coding sessions ranked by confidence score.
+      responses:
+        "200":
+          description: Pull request lineage details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PullRequestLineageResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Project or pull request not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/commits/{commit_sha}/lineage:
+    parameters:
+      - name: commit_sha
+        in: path
+        required: true
+        description: Git commit SHA or prefix (7 to 64 hexadecimal characters).
+        schema:
+          type: string
+          minLength: 7
+          maxLength: 64
+    get:
+      operationId: Lineage_GetCommit
+      tags: [Lineage]
+      summary: Get commit AI session and pull request lineage
+      description: Looks up accessible pull requests and correlated AI coding sessions linked to a commit SHA or prefix.
+      responses:
+        "200":
+          description: Commit lineage details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitLineageResponse"
+        "400":
+          description: Invalid commit SHA format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/projects/{project_id}/sessions/{session_id}:
+    parameters:
+      - name: project_id
+        in: path
+        required: true
+        description: Unique project identifier.
+        schema:
+          type: string
+      - name: session_id
+        in: path
+        required: true
+        description: Unique session identifier.
+        schema:
+          type: string
+    get:
+      operationId: Sessions_Get
+      tags: [Sessions]
+      summary: Get decrypted session detail and transcript
+      description: Returns full decrypted session metadata, transcript messages, touched files, linked pull requests, and retraction eligibility. Records a read audit entry when required by role or non-author access.
+      responses:
+        "200":
+          description: Full decrypted session details (`retracted` is `false`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionDetailResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Session or project not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "410":
+          description: "Session has been retracted by its author or maintainer (`code: \"session_retracted\"`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/projects/{project_id}/sessions/{session_id}/retract:
+    parameters:
+      - name: project_id
+        in: path
+        required: true
+        description: Unique project identifier.
+        schema:
+          type: string
+      - name: session_id
+        in: path
+        required: true
+        description: Unique session identifier.
+        schema:
+          type: string
+    post:
+      operationId: Sessions_Retract
+      tags: [Sessions]
+      summary: Retract a session from team search and lineage
+      description: Retracts a session and any conflict forks. Depending on actor role, grace window, and merged-PR policy, the session is either deleted immediately or anonymized pending maintainer deletion.
+      responses:
+        "200":
+          description: Retraction processed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RetractSessionResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Insufficient role to retract this session or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Project or session not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/query:
+    post:
+      operationId: Query_Execute
+      tags: [Query]
+      summary: Execute a federated team query
+      description: Runs an encrypted federated search across accessible team sessions, messages, file histories, or retractions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamQueryRequest"
+      responses:
+        "200":
+          description: Query hits or structured federation error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamQueryResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Forbidden or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or database busy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/overview:
+    get:
+      operationId: Admin_Overview
+      tags: [Admin]
+      summary: Get tenant administration overview
+      description: Returns high-level counts and security posture metrics for the administrator's tenant.
+      responses:
+        "200":
+          description: Tenant administration overview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverviewResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/groups:
+    get:
+      operationId: Admin_ListGroups
+      tags: [Admin]
+      summary: List corporate repository groups
+      description: Lists all registered repository host-prefix groups in the tenant along with project and member counts.
+      responses:
+        "200":
+          description: Registered corporate groups.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminGroupsResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+    post:
+      operationId: Admin_CreateGroup
+      tags: [Admin]
+      summary: Create a corporate repository group
+      description: Registers a repository host-prefix namespace and default visibility policy for the tenant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupRequest"
+      responses:
+        "200":
+          description: Group created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateGroupResponse"
+        "400":
+          description: Invalid host prefix.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/users:
+    get:
+      operationId: Admin_ListUsers
+      tags: [Admin]
+      summary: List tenant users
+      description: Lists all active and revoked user accounts in the tenant.
+      responses:
+        "200":
+          description: Tenant users.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/users/revoke:
+    post:
+      operationId: Admin_RevokeUser
+      tags: [Admin]
+      summary: Revoke a tenant user
+      description: Deactivates the user, revokes API tokens and browser sessions, cancels pending invites, increments the tenant key epoch, and flushes cached DEKs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeUserRequest"
+      responses:
+        "200":
+          description: User revocation processed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevokeUserResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/invites:
+    get:
+      operationId: Admin_ListInvites
+      tags: [Admin]
+      summary: List tenant invites
+      description: Lists active and recent invite metadata without exposing raw invite codes.
+      responses:
+        "200":
+          description: Tenant invite metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminInvitesResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+    post:
+      operationId: Admin_InviteUser
+      tags: [Admin]
+      summary: Invite a user to the tenant
+      description: Creates a one-time invite code for an email address with optional tenant and group role assignments.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteUserRequest"
+      responses:
+        "200":
+          description: Invite created and one-time invite code returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteUserResponse"
+        "400":
+          description: Invalid email or invite parameters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Specified corporate group was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/flush-keys:
+    post:
+      operationId: Admin_FlushKeys
+      tags: [Admin]
+      summary: Flush cached DEKs or toggle tenant KMS grant
+      description: Increments the tenant key epoch, flushes in-memory DEK caches across replicas, and optionally revokes or restores the tenant KMS grant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlushKeysRequest"
+      responses:
+        "200":
+          description: Key caches flushed and KMS grant state returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlushKeysResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/projects/members:
+    post:
+      operationId: Admin_SetProjectMember
+      tags: [Admin]
+      summary: Assign a user role on a project
+      description: Grants or updates a specific role for an existing tenant user on a repository project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetProjectMemberRequest"
+      responses:
+        "204":
+          description: Project member role updated.
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Project or user not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/tenant/pii:
+    get:
+      operationId: Admin_GetTenantPii
+      tags: [Admin]
+      summary: Get tenant PII redaction patterns
+      description: Returns the custom regex PII redaction rules configured for the tenant.
+      responses:
+        "200":
+          description: Current tenant PII redaction rules.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantPiiResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+    post:
+      operationId: Admin_SetTenantPii
+      tags: [Admin]
+      summary: Replace tenant PII redaction patterns
+      description: Replaces the tenant's custom regex PII redaction rule list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetTenantPiiRequest"
+      responses:
+        "204":
+          description: Tenant PII redaction patterns updated.
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/tenant/forge:
+    get:
+      operationId: Admin_GetTenantForge
+      tags: [Admin]
+      summary: Get GitHub webhook configuration
+      description: Returns whether a tenant GitHub webhook secret is configured and the tenant webhook endpoint path. Never returns the raw webhook secret.
+      responses:
+        "200":
+          description: GitHub webhook configuration status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantForgeStatusResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+    post:
+      operationId: Admin_SetTenantForge
+      tags: [Admin]
+      summary: Update GitHub webhook configuration
+      description: Encrypts and stores a tenant-scoped GitHub webhook secret and returns the tenant webhook path.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetTenantForgeRequest"
+      responses:
+        "200":
+          description: Tenant GitHub webhook secret configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetTenantForgeResponse"
+        "400":
+          description: Webhook secret must not be empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "503":
+          description: Tenant KMS unavailable or revoked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/audit-logs:
+    get:
+      operationId: Admin_ListAuditLogs
+      tags: [Admin]
+      summary: List session read audit logs
+      description: Returns paginated read audit log entries ordered chronologically within each page, supporting reverse cursor pagination via `before_id`.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of audit entries to return (1 to 5000, default 1000).
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 5000
+            default: 1000
+        - name: before_id
+          in: query
+          required: false
+          description: Return entries with ID strictly less than this cursor.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Paginated read audit log entries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogsResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/admin/retracted/delete:
+    post:
+      operationId: Admin_DeleteRetracted
+      tags: [Admin]
+      summary: Permanently delete a retracted session and its forks
+      description: Hard-deletes a session and any conflict forks across the tenant and records retraction tombstones so future syncs skip them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteRetractedRequest"
+      responses:
+        "204":
+          description: Retracted session and forks permanently deleted.
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "403":
+          description: Administrator privileges required or invalid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/sessions/ingest:
+    post:
+      operationId: Ingest_BatchV1
+      tags: [Ingest]
+      summary: Ingest a v1 batch of sessions
+      description: Accepts raw or gzip-compressed JSON session batches from the `recall-team` daemon.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngestBatchRequest"
+      responses:
+        "200":
+          description: Batch accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestBatchResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/sessions/ingest-v2:
+    post:
+      operationId: Ingest_BatchV2
+      tags: [Ingest]
+      summary: Ingest a v2 delta-aware batch of sessions
+      description: Accepts raw or gzip-compressed JSON delta/replace session batches from the `recall-team` daemon.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngestV2BatchRequest"
+      responses:
+        "200":
+          description: Batch v2 accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestV2BatchResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/sessions/retract:
+    post:
+      operationId: Ingest_RetractUpload
+      tags: [Ingest]
+      summary: Process an idempotent daemon retraction request
+      description: Delivers an offline retraction from the `recall-team` daemon with idempotency receipt tracking.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RetractRequest"
+      responses:
+        "200":
+          description: Retraction processed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RetractResponse"
+        "401":
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/webhooks/github:
+    post:
+      operationId: Webhooks_GitHubGlobal
+      tags: [Webhooks]
+      summary: Receive a server-scoped GitHub webhook
+      description: Verifies `X-Hub-Signature-256` against the server default GitHub webhook secret and schedules lineage correlation.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Webhook processed, queued, ignored, or deduplicated.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Invalid webhook signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+  /v1/webhooks/github/{tenant_id}:
+    parameters:
+      - name: tenant_id
+        in: path
+        required: true
+        description: Target tenant identifier.
+        schema:
+          type: string
+    post:
+      operationId: Webhooks_GitHubTenant
+      tags: [Webhooks]
+      summary: Receive a tenant-scoped GitHub webhook
+      description: Verifies `X-Hub-Signature-256` against the tenant's encrypted GitHub webhook secret and schedules lineage correlation.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Webhook processed, queued, ignored, or deduplicated.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Invalid webhook signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+        "404":
+          description: Tenant not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Recall Team API token (`rtk_...`) sent in the `Authorization` header.
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: recall_team_session
+      description: HttpOnly browser session cookie (`ws_...`). State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) must also send `X-CSRF-Token`.
+
+  schemas:
+    Role:
+      type: string
+      enum: [guest, developer, maintainer, owner]
+
+    Visibility:
+      type: string
+      enum: [private, internal]
+
+    LineageConfidenceTier:
+      type: string
+      enum: [patch_correlated, branch_and_files, exact_sha]
+
+    RetractOutcome:
+      type: string
+      enum: [deleted, anonymized_pending_maintainer, not_found]
+
+    TeamErrorCode:
+      type: string
+      enum: [not_configured, offline, account_revoked, project_revoked, invalid_request]
+
+    ApiErrorBody:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        purge_repo_remote:
+          type: string
+          nullable: true
+
+    PiiPatternRule:
+      type: object
+      required: [name, regex]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        regex:
+          type: string
+          minLength: 1
+
+    ActivateInviteRequest:
+      type: object
+      required: [invite_code]
+      properties:
+        invite_code:
+          type: string
+          minLength: 1
+
+    ActivateInviteResponse:
+      type: object
+      required: [token, user_id, email, tenant_name, excluded_remotes, pii_patterns]
+      properties:
+        token:
+          type: string
+        user_id:
+          type: string
+        email:
+          type: string
+          format: email
+        tenant_name:
+          type: string
+        excluded_remotes:
+          type: array
+          items:
+            type: string
+        pii_patterns:
+          type: array
+          items:
+            $ref: "#/components/schemas/PiiPatternRule"
+
+    WebTicketResponse:
+      type: object
+      required: [login_url, expires_at_ms]
+      properties:
+        login_url:
+          type: string
+        expires_at_ms:
+          type: integer
+          format: int64
+
+    SessionUser:
+      type: object
+      required: [user_id, email, tenant_id, tenant_name, is_admin]
+      properties:
+        user_id:
+          type: string
+        email:
+          type: string
+          format: email
+        tenant_id:
+          type: string
+        tenant_name:
+          type: string
+        tenant_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        is_admin:
+          type: boolean
+
+    CreateBrowserSessionRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          format: password
+          minLength: 1
+
+    RedeemWebTicketRequest:
+      type: object
+      required: [ticket]
+      properties:
+        ticket:
+          type: string
+          format: password
+          minLength: 1
+
+    BrowserSessionResponse:
+      type: object
+      required: [user, csrf_token, is_admin, expires_at_ms]
+      properties:
+        user:
+          $ref: "#/components/schemas/SessionUser"
+        csrf_token:
+          type: string
+        is_admin:
+          type: boolean
+        expires_at_ms:
+          type: integer
+          format: int64
+
+    CurrentSessionResponse:
+      type: object
+      required: [user, is_admin]
+      properties:
+        user:
+          $ref: "#/components/schemas/SessionUser"
+        csrf_token:
+          type: string
+          nullable: true
+        is_admin:
+          type: boolean
+        expires_at_ms:
+          type: integer
+          format: int64
+          nullable: true
+
+    ProjectSummary:
+      type: object
+      required: [project_id, group_prefix, slug, canonical_remote, aliases, visibility, effective_role]
+      properties:
+        project_id:
+          type: string
+        group_prefix:
+          type: string
+        slug:
+          type: string
+        canonical_remote:
+          type: string
+        aliases:
+          type: array
+          items:
+            type: string
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        effective_role:
+          $ref: "#/components/schemas/Role"
+
+    MeResponse:
+      type: object
+      required:
+        - user_id
+        - email
+        - tenant_id
+        - tenant_name
+        - is_admin
+        - excluded_remotes
+        - pii_patterns
+        - projects
+      properties:
+        user_id:
+          type: string
+        email:
+          type: string
+          format: email
+        tenant_id:
+          type: string
+        tenant_name:
+          type: string
+        tenant_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        is_admin:
+          type: boolean
+        excluded_remotes:
+          type: array
+          items:
+            type: string
+        pii_patterns:
+          type: array
+          items:
+            $ref: "#/components/schemas/PiiPatternRule"
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectSummary"
+
+    EnableProjectRequest:
+      type: object
+      required: [repo_remote]
+      properties:
+        repo_remote:
+          type: string
+          minLength: 1
+        aliases:
+          type: array
+          items:
+            type: string
+          default: []
+        visibility:
+          allOf:
+            - $ref: "#/components/schemas/Visibility"
+          nullable: true
+
+    EnableProjectResponse:
+      type: object
+      required: [project, excluded_remotes, pii_patterns]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectSummary"
+        excluded_remotes:
+          type: array
+          items:
+            type: string
+        pii_patterns:
+          type: array
+          items:
+            $ref: "#/components/schemas/PiiPatternRule"
+
+    DashboardProject:
+      type: object
+      required:
+        - project_id
+        - group_prefix
+        - slug
+        - canonical_remote
+        - aliases
+        - visibility
+        - effective_role
+        - session_count
+        - pr_count
+      properties:
+        project_id:
+          type: string
+        group_prefix:
+          type: string
+        slug:
+          type: string
+        canonical_remote:
+          type: string
+        aliases:
+          type: array
+          items:
+            type: string
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        effective_role:
+          $ref: "#/components/schemas/Role"
+        session_count:
+          type: integer
+          format: int64
+        pr_count:
+          type: integer
+          format: int64
+        last_activity_ms:
+          type: integer
+          format: int64
+          nullable: true
+
+    PullRequestListItem:
+      type: object
+      required:
+        - project_id
+        - repo_remote
+        - pr_number
+        - title
+        - state
+        - head_branch
+        - base_branch
+        - updated_at_ms
+        - linked_session_count
+      properties:
+        project_id:
+          type: string
+        repo_remote:
+          type: string
+        pr_number:
+          type: integer
+          format: int64
+        title:
+          type: string
+        state:
+          type: string
+        head_branch:
+          type: string
+        base_branch:
+          type: string
+        superseded_by_pr:
+          type: integer
+          format: int64
+          nullable: true
+        html_url:
+          type: string
+          nullable: true
+        updated_at_ms:
+          type: integer
+          format: int64
+        linked_session_count:
+          type: integer
+          format: int64
+
+    SessionListItem:
+      type: object
+      required:
+        - project_id
+        - repo_remote
+        - session_id
+        - source
+        - title
+        - started_at
+      properties:
+        project_id:
+          type: string
+        repo_remote:
+          type: string
+        session_id:
+          type: string
+        author:
+          type: string
+          nullable: true
+        source:
+          type: string
+        title:
+          type: string
+        excerpt:
+          type: string
+          nullable: true
+        git_branch:
+          type: string
+          nullable: true
+        started_at:
+          type: integer
+          format: int64
+        updated_at:
+          type: integer
+          format: int64
+          nullable: true
+        outcome_badge:
+          type: string
+          nullable: true
+
+    DashboardResponse:
+      type: object
+      required: [projects, recent_pull_requests, recent_sessions]
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardProject"
+        recent_pull_requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullRequestListItem"
+        recent_sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionListItem"
+
+    ProjectDetailResponse:
+      type: object
+      required: [project, pull_requests, sessions]
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectSummary"
+        pull_requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullRequestListItem"
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionListItem"
+
+    PullRequestSummary:
+      type: object
+      required:
+        - project_id
+        - repo_remote
+        - pr_number
+        - title
+        - state
+        - head_branch
+        - base_branch
+        - head_sha
+        - is_default_branch
+        - updated_at_ms
+      properties:
+        project_id:
+          type: string
+        repo_remote:
+          type: string
+        pr_number:
+          type: integer
+          format: int64
+        title:
+          type: string
+        state:
+          type: string
+        head_branch:
+          type: string
+        base_branch:
+          type: string
+        head_sha:
+          type: string
+        merge_commit_sha:
+          type: string
+          nullable: true
+        is_default_branch:
+          type: boolean
+        reverts_pr_number:
+          type: integer
+          format: int64
+          nullable: true
+        superseded_by_pr:
+          type: integer
+          format: int64
+          nullable: true
+        html_url:
+          type: string
+          nullable: true
+        updated_at_ms:
+          type: integer
+          format: int64
+        merged_at_ms:
+          type: integer
+          format: int64
+          nullable: true
+
+    CorrelatedSessionSummary:
+      type: object
+      required:
+        - session_id
+        - source
+        - confidence_tier
+        - confidence_score
+        - matched_signals
+        - matched_files
+        - retracted
+      properties:
+        session_id:
+          type: string
+        project_id:
+          type: string
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        source:
+          type: string
+        title:
+          type: string
+          nullable: true
+        excerpt:
+          type: string
+          nullable: true
+        last_reply_excerpt:
+          type: string
+          nullable: true
+        message_count:
+          type: integer
+          format: int64
+          nullable: true
+        confidence_tier:
+          $ref: "#/components/schemas/LineageConfidenceTier"
+        confidence_score:
+          type: integer
+          format: int32
+        matched_signals:
+          type: array
+          items:
+            type: string
+        matched_files:
+          type: array
+          items:
+            type: string
+        outcome_badge:
+          type: string
+          nullable: true
+        web_url:
+          type: string
+          nullable: true
+        started_at:
+          type: integer
+          format: int64
+          nullable: true
+        updated_at:
+          type: integer
+          format: int64
+          nullable: true
+        retracted:
+          type: boolean
+
+    PullRequestLineageResponse:
+      type: object
+      required: [pull_request, sessions, retracted_count]
+      properties:
+        pull_request:
+          $ref: "#/components/schemas/PullRequestSummary"
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrelatedSessionSummary"
+        retracted_count:
+          type: integer
+          format: int64
+
+    CommitLineageResponse:
+      type: object
+      required: [commit_sha, pull_requests, sessions]
+      properties:
+        commit_sha:
+          type: string
+        pull_requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/PullRequestSummary"
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrelatedSessionSummary"
+
+    TeamMessage:
+      type: object
+      required: [seq, role, content]
+      properties:
+        seq:
+          type: integer
+          format: int32
+          minimum: 0
+        role:
+          type: string
+        timestamp:
+          type: integer
+          format: int64
+          nullable: true
+        content:
+          type: string
+
+    SessionLinkedPullRequest:
+      type: object
+      required: [pr_number, title, confidence_tier, confidence_score]
+      properties:
+        pr_number:
+          type: integer
+          format: int64
+        title:
+          type: string
+        confidence_tier:
+          $ref: "#/components/schemas/LineageConfidenceTier"
+        confidence_score:
+          type: integer
+          format: int32
+
+    SessionDetailResponse:
+      type: object
+      required:
+        - project_id
+        - repo_remote
+        - session_id
+        - title
+        - source
+        - started_at
+        - prompt_count
+        - reply_count
+        - messages
+        - touched_files
+        - linked_pull_requests
+        - can_retract
+        - retracted
+      properties:
+        project_id:
+          type: string
+        repo_remote:
+          type: string
+        session_id:
+          type: string
+        title:
+          type: string
+        author:
+          type: string
+          nullable: true
+        source:
+          type: string
+        git_branch:
+          type: string
+          nullable: true
+        head_commit:
+          type: string
+          nullable: true
+        outcome_badge:
+          type: string
+          nullable: true
+        started_at:
+          type: integer
+          format: int64
+        updated_at:
+          type: integer
+          format: int64
+          nullable: true
+        prompt_count:
+          type: integer
+          format: int32
+        reply_count:
+          type: integer
+          format: int32
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMessage"
+        touched_files:
+          type: array
+          items:
+            type: string
+        linked_pull_requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionLinkedPullRequest"
+        can_retract:
+          type: boolean
+        retracted:
+          type: boolean
+
+    RetractSessionResponse:
+      type: object
+      required: [project_id, session_id, outcome]
+      properties:
+        project_id:
+          type: string
+        session_id:
+          type: string
+        outcome:
+          $ref: "#/components/schemas/RetractOutcome"
+
+    TeamQuerySearchSessions:
+      type: object
+      required: [operation, query]
+      properties:
+        operation:
+          type: string
+          enum: [search_sessions]
+        query:
+          type: string
+        source:
+          type: string
+          nullable: true
+        repo_remote:
+          type: string
+          nullable: true
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+
+    TeamQuerySearchMessages:
+      type: object
+      required: [operation, query]
+      properties:
+        operation:
+          type: string
+          enum: [search_messages]
+        query:
+          type: string
+        session_id:
+          type: string
+          nullable: true
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+
+    TeamQueryListSessions:
+      type: object
+      required: [operation]
+      properties:
+        operation:
+          type: string
+          enum: [list_sessions]
+        repo_remote:
+          type: string
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+
+    TeamQueryGetSession:
+      type: object
+      required: [operation, session_id]
+      properties:
+        operation:
+          type: string
+          enum: [get_session]
+        session_id:
+          type: string
+
+    TeamQueryFileHistory:
+      type: object
+      required: [operation, path]
+      properties:
+        operation:
+          type: string
+          enum: [file_history]
+        path:
+          type: string
+        repo_remote:
+          type: string
+          nullable: true
+        limit:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+
+    TeamQueryRetractSession:
+      type: object
+      required: [operation, session_id]
+      properties:
+        operation:
+          type: string
+          enum: [retract_session]
+        session_id:
+          type: string
+
+    TeamQueryRequest:
+      oneOf:
+        - $ref: "#/components/schemas/TeamQuerySearchSessions"
+        - $ref: "#/components/schemas/TeamQuerySearchMessages"
+        - $ref: "#/components/schemas/TeamQueryListSessions"
+        - $ref: "#/components/schemas/TeamQueryGetSession"
+        - $ref: "#/components/schemas/TeamQueryFileHistory"
+        - $ref: "#/components/schemas/TeamQueryRetractSession"
+      discriminator:
+        propertyName: operation
+        mapping:
+          search_sessions: "#/components/schemas/TeamQuerySearchSessions"
+          search_messages: "#/components/schemas/TeamQuerySearchMessages"
+          list_sessions: "#/components/schemas/TeamQueryListSessions"
+          get_session: "#/components/schemas/TeamQueryGetSession"
+          file_history: "#/components/schemas/TeamQueryFileHistory"
+          retract_session: "#/components/schemas/TeamQueryRetractSession"
+
+    TeamHit:
+      type: object
+      required: [session_id, source]
+      properties:
+        session_id:
+          type: string
+        source:
+          type: string
+        title:
+          type: string
+          nullable: true
+        excerpt:
+          type: string
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        outcome_badge:
+          type: string
+          nullable: true
+        web_url:
+          type: string
+          nullable: true
+        repo_remote:
+          type: string
+          nullable: true
+        source_id:
+          type: string
+          nullable: true
+        started_at:
+          type: integer
+          format: int64
+          nullable: true
+        updated_at:
+          type: integer
+          format: int64
+          nullable: true
+        message_seq:
+          type: integer
+          format: int32
+          nullable: true
+        role:
+          type: string
+          nullable: true
+        event_kind:
+          type: string
+          nullable: true
+        event_target:
+          type: string
+          nullable: true
+        event_seq:
+          type: integer
+          format: int32
+          nullable: true
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMessage"
+
+    TeamQueryError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          $ref: "#/components/schemas/TeamErrorCode"
+        message:
+          type: string
+        purge_repo_remote:
+          type: string
+          nullable: true
+
+    TeamQueryHitsResponse:
+      type: object
+      required: [hits]
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamHit"
+
+    TeamQueryErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/TeamQueryError"
+
+    TeamQueryResponse:
+      oneOf:
+        - $ref: "#/components/schemas/TeamQueryHitsResponse"
+        - $ref: "#/components/schemas/TeamQueryErrorResponse"
+
+    AdminOverviewResponse:
+      type: object
+      required:
+        - tenant_id
+        - tenant_name
+        - active_user_count
+        - total_user_count
+        - group_count
+        - project_count
+        - read_audit_count
+        - kms_revoked
+        - key_epoch
+        - webhook_configured
+        - pii_pattern_count
+      properties:
+        tenant_id:
+          type: string
+        tenant_name:
+          type: string
+        active_user_count:
+          type: integer
+          format: int64
+        total_user_count:
+          type: integer
+          format: int64
+        group_count:
+          type: integer
+          format: int64
+        project_count:
+          type: integer
+          format: int64
+        read_audit_count:
+          type: integer
+          format: int64
+        kms_revoked:
+          type: boolean
+        key_epoch:
+          type: integer
+          format: int64
+        webhook_configured:
+          type: boolean
+        pii_pattern_count:
+          type: integer
+          format: int64
+
+    CreateGroupRequest:
+      type: object
+      required: [host_prefix, visibility]
+      properties:
+        host_prefix:
+          type: string
+          minLength: 1
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        maintainer_only_create:
+          type: boolean
+          default: false
+
+    CreateGroupResponse:
+      type: object
+      required: [group_id, host_prefix, visibility, maintainer_only_create]
+      properties:
+        group_id:
+          type: string
+        host_prefix:
+          type: string
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        maintainer_only_create:
+          type: boolean
+
+    AdminGroupSummary:
+      type: object
+      required:
+        - group_id
+        - host_prefix
+        - visibility
+        - maintainer_only_create
+        - created_at_ms
+        - project_count
+        - member_count
+      properties:
+        group_id:
+          type: string
+        host_prefix:
+          type: string
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        maintainer_only_create:
+          type: boolean
+        created_at_ms:
+          type: integer
+          format: int64
+        project_count:
+          type: integer
+          format: int64
+        member_count:
+          type: integer
+          format: int64
+
+    AdminGroupsResponse:
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminGroupSummary"
+
+    AdminUserSummary:
+      type: object
+      required: [id, email, is_admin, active, created_at_ms]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        tenant_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        is_admin:
+          type: boolean
+        active:
+          type: boolean
+        created_at_ms:
+          type: integer
+          format: int64
+        revoked_at_ms:
+          type: integer
+          format: int64
+          nullable: true
+
+    AdminUsersResponse:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserSummary"
+
+    AdminInviteSummary:
+      type: object
+      required: [email, expires_at_ms]
+      properties:
+        email:
+          type: string
+          format: email
+        tenant_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        group_id:
+          type: string
+          nullable: true
+        group_prefix:
+          type: string
+          nullable: true
+        group_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        expires_at_ms:
+          type: integer
+          format: int64
+        consumed_at_ms:
+          type: integer
+          format: int64
+          nullable: true
+
+    AdminInvitesResponse:
+      type: object
+      required: [invites]
+      properties:
+        invites:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminInviteSummary"
+
+    InviteUserRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        tenant_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        group_prefix:
+          type: string
+          nullable: true
+        group_role:
+          allOf:
+            - $ref: "#/components/schemas/Role"
+          nullable: true
+        ttl_hours:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 720
+          nullable: true
+
+    InviteUserResponse:
+      type: object
+      required: [invite_code, email, expires_at_ms]
+      properties:
+        invite_code:
+          type: string
+        email:
+          type: string
+          format: email
+        expires_at_ms:
+          type: integer
+          format: int64
+
+    RevokeUserRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+
+    RevokeUserResponse:
+      type: object
+      required: [email, revoked]
+      properties:
+        email:
+          type: string
+          format: email
+        revoked:
+          type: boolean
+
+    FlushKeysRequest:
+      type: object
+      properties:
+        revoke_kms:
+          type: boolean
+          default: false
+        restore_kms:
+          type: boolean
+          default: false
+
+    FlushKeysResponse:
+      type: object
+      required: [flushed, kms_revoked]
+      properties:
+        flushed:
+          type: boolean
+        kms_revoked:
+          type: boolean
+
+    SetProjectMemberRequest:
+      type: object
+      required: [repo_remote, email, role]
+      properties:
+        repo_remote:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+          minLength: 1
+        role:
+          $ref: "#/components/schemas/Role"
+
+    TenantPiiResponse:
+      type: object
+      required: [pii_patterns]
+      properties:
+        pii_patterns:
+          type: array
+          items:
+            $ref: "#/components/schemas/PiiPatternRule"
+
+    SetTenantPiiRequest:
+      type: object
+      required: [pii_patterns]
+      properties:
+        pii_patterns:
+          type: array
+          items:
+            $ref: "#/components/schemas/PiiPatternRule"
+
+    TenantForgeStatusResponse:
+      type: object
+      required: [tenant_id, configured, tenant_webhook_path]
+      properties:
+        tenant_id:
+          type: string
+        configured:
+          type: boolean
+        tenant_webhook_path:
+          type: string
+
+    SetTenantForgeRequest:
+      type: object
+      required: [webhook_secret]
+      properties:
+        webhook_secret:
+          type: string
+          format: password
+          minLength: 1
+
+    SetTenantForgeResponse:
+      type: object
+      required: [tenant_id, webhook_path]
+      properties:
+        tenant_id:
+          type: string
+        webhook_path:
+          type: string
+
+    ReadAuditEntry:
+      type: object
+      required:
+        - id
+        - project_id
+        - canonical_remote
+        - session_id
+        - viewer_email
+        - viewer_role
+        - surface
+        - viewed_at_ms
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: string
+        canonical_remote:
+          type: string
+        session_id:
+          type: string
+        viewer_email:
+          type: string
+          format: email
+        viewer_role:
+          type: string
+        surface:
+          type: string
+        viewed_at_ms:
+          type: integer
+          format: int64
+
+    AuditLogsResponse:
+      type: object
+      required: [entries, has_more]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReadAuditEntry"
+        has_more:
+          type: boolean
+        next_before_id:
+          type: integer
+          format: int64
+          nullable: true
+
+    DeleteRetractedRequest:
+      type: object
+      required: [session_id]
+      properties:
+        session_id:
+          type: string
+          minLength: 1
+
+    IngestEventPayload:
+      type: object
+      required: [seq, kind]
+      properties:
+        seq:
+          type: integer
+          format: int32
+          minimum: 0
+        kind:
+          type: string
+        target:
+          type: string
+          nullable: true
+        files:
+          type: array
+          items:
+            type: string
+          default: []
+
+    IngestSessionPayload:
+      type: object
+      required: [session_id, source, source_id, title, started_at]
+      properties:
+        session_id:
+          type: string
+        source:
+          type: string
+        source_id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        repo_remote:
+          type: string
+          nullable: true
+        started_at:
+          type: integer
+          format: int64
+        updated_at:
+          type: integer
+          format: int64
+          nullable: true
+        git_branch:
+          type: string
+          nullable: true
+        head_commit:
+          type: string
+          nullable: true
+        local_only:
+          type: boolean
+          default: false
+        is_merged_pr:
+          type: boolean
+          default: false
+        outcome_badge:
+          type: string
+          nullable: true
+        web_url:
+          type: string
+          nullable: true
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMessage"
+          default: []
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngestEventPayload"
+          default: []
+
+    IngestBatchRequest:
+      type: object
+      required: [repo_remote, sessions]
+      properties:
+        repo_remote:
+          type: string
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngestSessionPayload"
+
+    IngestBatchResponse:
+      type: object
+      required: [accepted, skipped_retracted]
+      properties:
+        accepted:
+          type: integer
+          format: int64
+        skipped_retracted:
+          type: integer
+          format: int64
+
+    IngestDeltaBase:
+      type: object
+      required:
+        - base_message_count
+        - base_event_count
+        - base_msg_chain
+        - base_ev_chain
+        - expected_msg_chain
+        - expected_ev_chain
+      properties:
+        base_message_count:
+          type: integer
+          format: int64
+        base_event_count:
+          type: integer
+          format: int64
+        base_msg_chain:
+          type: string
+        base_ev_chain:
+          type: string
+        expected_msg_chain:
+          type: string
+        expected_ev_chain:
+          type: string
+
+    IngestReplaceBase:
+      type: object
+      required:
+        - prev_message_count
+        - prev_event_count
+        - prev_msg_chain
+        - prev_ev_chain
+      properties:
+        prev_message_count:
+          type: integer
+          format: int64
+        prev_event_count:
+          type: integer
+          format: int64
+        prev_msg_chain:
+          type: string
+        prev_ev_chain:
+          type: string
+        prev_revision:
+          type: integer
+          format: int64
+          nullable: true
+
+    IngestV2SessionEntry:
+      type: object
+      required: [session]
+      properties:
+        session:
+          $ref: "#/components/schemas/IngestSessionPayload"
+        delta:
+          allOf:
+            - $ref: "#/components/schemas/IngestDeltaBase"
+          nullable: true
+        replace_base:
+          allOf:
+            - $ref: "#/components/schemas/IngestReplaceBase"
+          nullable: true
+
+    IngestV2BatchRequest:
+      type: object
+      required: [repo_remote, entries]
+      properties:
+        repo_remote:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngestV2SessionEntry"
+
+    IngestV2BatchResponse:
+      type: object
+      required: [accepted, skipped_retracted]
+      properties:
+        accepted:
+          type: integer
+          format: int64
+        skipped_retracted:
+          type: integer
+          format: int64
+        needs_full_resync:
+          type: array
+          items:
+            type: string
+        accepted_ids:
+          type: array
+          items:
+            type: string
+        skipped_retracted_ids:
+          type: array
+          items:
+            type: string
+        skipped_stale_ids:
+          type: array
+          items:
+            type: string
+        rejected_oversize_ids:
+          type: array
+          items:
+            type: string
+        conflict_forks:
+          type: object
+          additionalProperties:
+            type: string
+        conflict_fork_ids:
+          type: array
+          items:
+            type: string
+        multi_branch_ids:
+          type: array
+          items:
+            type: string
+        session_revisions:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+
+    RetractRequest:
+      type: object
+      required: [user_id, project_id, session_id, operation_id]
+      properties:
+        user_id:
+          type: string
+        project_id:
+          type: string
+        session_id:
+          type: string
+        operation_id:
+          type: string
+
+    RetractResponse:
+      type: object
+      required: [project_id, session_id, operation_id, outcome]
+      properties:
+        project_id:
+          type: string
+        session_id:
+          type: string
+        operation_id:
+          type: string
+        outcome:
+          $ref: "#/components/schemas/RetractOutcome"

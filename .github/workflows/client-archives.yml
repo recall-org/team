@@ -1,0 +1,86 @@
+name: Client archives
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/client-archives.yml
+      - scripts/package-client-archive.py
+      - scripts/client_notices.py
+      - distribution/**
+      - .gitattributes
+      - crates/recall-team/**
+      - crates/team-proto/**
+      - Cargo.*
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: rustup default 1.100.1
+      - if: github.event_name == 'workflow_dispatch' && runner.os == 'Linux'
+        run: |
+          cargo install cargo-audit --locked --version 0.22.2
+          cargo audit --file Cargo.lock
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - run: python scripts/package-client-archive.py --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recall-team-${{ matrix.target }}
+          path: |
+            target/dist/recall-team-v*-${{ matrix.target }}.*
+            target/dist/THIRD-PARTY-NOTICES-${{ matrix.target }}.txt
+          if-no-files-found: error
+
+  checksums:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: distribution
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: recall-team-*
+          merge-multiple: true
+          path: candidate
+      - working-directory: candidate
+        run: |
+          cp ../distribution/{LICENSE.txt,README.md,RELEASE-NOTES.md} .
+          test "$(find . -name 'THIRD-PARTY-NOTICES-*.txt' | wc -l)" -eq 4
+          cat ./*.sha256 > checksums.txt
+          test "$(wc -l < checksums.txt)" -eq 4
+          sha256sum --strict --check checksums.txt
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: client-release
+          path: |
+            candidate/*.tar.gz
+            candidate/*.zip
+            candidate/checksums.txt
+            candidate/LICENSE.txt
+            candidate/THIRD-PARTY-NOTICES-*.txt
+            candidate/README.md
+            candidate/RELEASE-NOTES.md

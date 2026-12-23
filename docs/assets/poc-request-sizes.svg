@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" role="img" aria-labelledby="title summary" viewBox="0 0 480 256">
+<title id="title">Request body sizes for import and sync</title>
+<desc id="summary">For 50,000 sessions, gzip reduced 197.63 MiB of JSON to 21.24 MiB. For 35 turns, compressed deltas used 47.66 KiB versus 397.77 KiB for locally encoded full updates. Each pair uses its own baseline of 100%.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:20px;fill:#142e47;font-variant-numeric:tabular-nums}.strong{font-weight:600}.sub{fill:#405b73}.value{fill:#245f97;font-weight:600}@media (min-width:600px){text{font-size:14px}}</style>
+<rect width="480" height="256" fill="#fff"/>
+<text x="10" y="28" class="strong">Import 50,000 sessions</text>
+<text x="469" y="28" class="value" text-anchor="end">89.3% smaller</text>
+<text x="10" y="65" class="sub">JSON</text>
+<rect x="78" y="53" width="248" height="12" fill="#73869a"/>
+<text x="469" y="65" class="sub" text-anchor="end">197.63 MiB</text>
+<text x="10" y="99" class="sub">Gzip</text>
+<rect x="78" y="87" width="26.65" height="12" fill="#245f97"/>
+<text x="469" y="99" class="value" text-anchor="end">21.24 MiB</text>
+<text x="10" y="156" class="strong">Sync 35 turns</text>
+<text x="469" y="156" class="value" text-anchor="end">88.0% smaller</text>
+<text x="10" y="193" class="sub">Full</text>
+<rect x="78" y="181" width="248" height="12" fill="#73869a"/>
+<text x="469" y="193" class="sub" text-anchor="end">397.77 KiB</text>
+<text x="10" y="227" class="sub">Delta</text>
+<rect x="78" y="215" width="29.71" height="12" fill="#245f97"/>
+<text x="469" y="227" class="value" text-anchor="end">47.66 KiB</text>
+</svg>

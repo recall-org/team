@@ -1,0 +1,286 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1440 940">
+  <title>Recall Team Architecture</title>
+  <desc>This diagram shows the system boundaries and security flows of Recall Team. The developer machine runs local indexing, hot-only redaction, MCP no-ingest loop prevention, and in-memory federated search with zero teammate files on disk. Recall Team Server isolates the Admin Control Plane from the developer CLI, enforces the Anti-Surveillance Pact, runs commit and PR lineage, and protects data with per-project envelope encryption using short-lease RAM DEKs and HMAC blind search indexes.</desc>
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#C2410C"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#047857"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#6D28D9"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1440" height="940" fill="#F8F9FA"/>
+  <rect x="0" y="0" width="1440" height="5" fill="#0F172A"/>
+
+  <text x="32" y="42" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#0F172A">Recall Team: Local-First Speed with Zero Teammate Disk Residue</text>
+  <text x="32" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#334155">Open-source personal indexing connects to a closed private tenant with envelope encryption (Cloud KMS or Enterprise BYOK) and Git lineage.</text>
+
+  <rect x="880" y="24" width="176" height="28" rx="14" fill="#ECFDF5" stroke="#047857" stroke-width="1.2"/>
+  <text x="968" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#065F46">0 Bytes Teammate Disk Cache</text>
+
+  <rect x="1068" y="24" width="168" height="28" rx="14" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.2"/>
+  <text x="1152" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#9A3412">Instant Revoke &amp; Retract</text>
+
+  <rect x="1248" y="24" width="152" height="28" rx="14" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.2"/>
+  <text x="1324" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#4C1D95">Envelope KMS (&lt;=5m)</text>
+
+  <line x1="32" y1="84" x2="1400" y2="84" stroke="#64748B" stroke-width="1"/>
+
+  <g data-bp-node="developer-machine">
+    <rect x="32" y="100" width="500" height="650" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+    <rect x="33.5" y="101.5" width="497" height="40.5" rx="12.5" fill="#F1F5F9"/>
+    <rect x="33.5" y="128" width="497" height="14" fill="#F1F5F9"/>
+    <line x1="32" y1="142" x2="532" y2="142" stroke="#475569" stroke-width="1.2"/>
+    <rect x="48" y="110" width="132" height="22" rx="4" fill="#065F46"/>
+    <text x="114" y="125" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">DEVELOPER MACHINE</text>
+    <text x="192" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Open-Source Recall Core + recall-team</text>
+
+    <g data-bp-node="coding-agents">
+      <rect x="50" y="158" width="464" height="62" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="1.5"/>
+      <text x="68" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#065F46">40+ Local AI Coding Agents</text>
+      <text x="68" y="204" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#065F46">Claude Code, Codex, Cursor, Antigravity, local session transcripts</text>
+    </g>
+
+    <g data-bp-node="local-sync">
+      <rect x="50" y="252" width="222" height="130" rx="10" fill="#FFFFFF" stroke="#047857" stroke-width="1.5"/>
+      <text x="66" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Local Sync &amp; Git Observer</text>
+      <text x="66" y="300" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#334155">Indexes agent transcripts live</text>
+      <text x="66" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#334155">Captures git_branch, base_sha</text>
+      <text x="66" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#334155">Records touched relative paths</text>
+      <text x="66" y="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#334155">Strips MCP no-ingest quotes</text>
+    </g>
+
+    <g data-bp-node="redaction-egress">
+      <rect x="296" y="252" width="218" height="130" rx="10" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+      <text x="312" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#7C2D12">Hot-Only Redaction Filter</text>
+      <rect x="312" y="286" width="88" height="20" rx="4" fill="#9A3412"/>
+      <text x="356" y="300" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">~97% smaller</text>
+      <text x="312" y="324" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#7C2D12">Skips cold tool payloads at SQL</text>
+      <text x="312" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#7C2D12">Masks secrets &amp; regex PII</text>
+      <text x="312" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#7C2D12">Strips host path, keeps rel path</text>
+    </g>
+
+    <g data-bp-node="recall-db">
+      <rect x="50" y="418" width="222" height="106" rx="10" fill="#F0FDF4" stroke="#047857" stroke-width="1.5"/>
+      <text x="66" y="442" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#14532D">Personal recall.db</text>
+      <text x="66" y="464" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#14532D">Personal sessions only on disk</text>
+      <text x="66" y="484" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#14532D">Zero teammate disk replicas</text>
+      <text x="66" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#14532D">Purges revoked corporate rows</text>
+    </g>
+
+    <g data-bp-node="recall-team-ext">
+      <rect x="296" y="418" width="218" height="106" rx="10" fill="#F8FAFC" stroke="#334155" stroke-width="1.5"/>
+      <text x="312" y="442" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">recall-team Extension</text>
+      <text x="312" y="464" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="400" fill="#334155">recall team login|enable|sync</text>
+      <text x="312" y="484" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Auto-syncs opted-in work repos</text>
+      <text x="312" y="504" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Wipes creds on revoke signal</text>
+    </g>
+
+    <g data-bp-node="federated-merger">
+      <rect x="50" y="558" width="464" height="174" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="68" y="582" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">In-Memory Federated Query Merger</text>
+      <text x="68" y="604" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E40AF">Merges 5 ms local SQLite + 50 ms cloud hits in RAM (offline fallback)</text>
+
+      <rect x="66" y="622" width="138" height="94" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+      <text x="78" y="644" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Developer CLI</text>
+      <text x="78" y="666" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="400" fill="#334155">recall search</text>
+      <text x="78" y="684" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="400" fill="#334155">session retract</text>
+      <text x="78" y="702" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="400" fill="#334155">session handoff</text>
+
+      <rect x="214" y="622" width="138" height="94" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+      <text x="226" y="644" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">TUI Async Worker</text>
+      <text x="226" y="666" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">5 ms local render</text>
+      <text x="226" y="684" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Streams cloud hits</text>
+      <text x="226" y="702" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">1-key retract</text>
+
+      <rect x="362" y="622" width="136" height="94" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+      <text x="374" y="644" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E3A8A">Local MCP Server</text>
+      <text x="374" y="666" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="400" fill="#334155">search_sessions</text>
+      <text x="374" y="684" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="400" fill="#334155">file_history</text>
+      <text x="374" y="702" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="400" fill="#334155">no-ingest tags</text>
+    </g>
+
+    <path d="M 161 220 L 161 249" fill="none" stroke="#047857" stroke-width="1.8" marker-end="url(#arrow-green)" data-bp-edge="coding-agents->local-sync" data-bp-from="coding-agents" data-bp-to="local-sync" data-bp-label="Live transcripts"/>
+    <path d="M 272 317 L 293 317" fill="none" stroke="#C2410C" stroke-width="1.8" marker-end="url(#arrow-orange)" data-bp-edge="local-sync->redaction-egress" data-bp-from="local-sync" data-bp-to="redaction-egress" data-bp-label="Opted-in turns"/>
+    <path d="M 161 382 L 161 415" fill="none" stroke="#047857" stroke-width="1.8" marker-end="url(#arrow-green)" data-bp-edge="local-sync->recall-db" data-bp-from="local-sync" data-bp-to="recall-db" data-bp-label="Personal rows"/>
+    <path d="M 405 418 L 405 385" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-slate)" data-bp-edge="recall-team-ext->redaction-egress" data-bp-from="recall-team-ext" data-bp-to="redaction-egress" data-bp-label="Repo opt-in"/>
+    <path d="M 296 471 L 275 471" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-slate)" data-bp-edge="recall-team-ext->recall-db" data-bp-from="recall-team-ext" data-bp-to="recall-db" data-bp-label="Revoke purge"/>
+    <path d="M 161 524 L 161 555" fill="none" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" data-bp-edge="recall-db->federated-merger" data-bp-from="recall-db" data-bp-to="federated-merger" data-bp-label="5 ms local read"/>
+  </g>
+
+  <g data-bp-node="team-server">
+    <rect x="652" y="100" width="736" height="650" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+    <rect x="653.5" y="101.5" width="733" height="40.5" rx="12.5" fill="#F1F5F9"/>
+    <rect x="653.5" y="128" width="733" height="14" fill="#F1F5F9"/>
+    <line x1="652" y1="142" x2="1388" y2="142" stroke="#475569" stroke-width="1.2"/>
+    <rect x="668" y="110" width="134" height="22" rx="4" fill="#1D4ED8"/>
+    <text x="735" y="125" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">RECALL TEAM SERVER</text>
+    <text x="814" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Managed Cloud Tenant or Self-Hosted VPC</text>
+    <rect x="1230" y="109" width="142" height="24" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.2"/>
+    <text x="1301" y="125" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#4C1D95">Closed Private Tenant</text>
+
+    <g data-bp-node="admin-control-plane">
+      <rect x="670" y="158" width="700" height="114" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+      <text x="688" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#4C1D95">Separate Admin Control Plane (Web Admin Console / Admin API / Server CLI)</text>
+      <rect x="1244" y="166" width="114" height="22" rx="4" fill="#B91C1C"/>
+      <text x="1301" y="181" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">NOT in recall CLI</text>
+
+      <rect x="686" y="198" width="216" height="62" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.2"/>
+      <text x="698" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#4C1D95">Closed Tenant Provisioning</text>
+      <text x="698" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Admin invite or OIDC / SAML SSO</text>
+      <text x="698" y="252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">No public self-registration</text>
+
+      <rect x="914" y="198" width="222" height="62" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.2"/>
+      <text x="926" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#4C1D95">GitLab-Style Group -&gt; Project</text>
+      <text x="926" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Owner, Maintainer, Dev, Guest</text>
+      <text x="926" y="252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Private (default) or Internal</text>
+
+      <rect x="1148" y="198" width="210" height="62" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.2"/>
+      <text x="1160" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#4C1D95">Revoke &amp; Read Audit</text>
+      <text x="1160" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">No per-dev ranking boards</text>
+      <text x="1160" y="252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">KMS policy &amp; read audit logs</text>
+    </g>
+
+    <g data-bp-node="ingest-query-api">
+      <rect x="670" y="308" width="360" height="206" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="688" y="332" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">Real-Time Ingest &amp; Federated Query API</text>
+      <text x="688" y="354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E40AF">TLS 1.3 entrypoint with per-request RBAC</text>
+      <text x="688" y="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E3A8A">Auto-registers repo under corporate Group</text>
+      <text x="688" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E3A8A">Rejects repos outside authorized Groups</text>
+      <text x="688" y="424" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E3A8A">Ingests redacted hot turns in real time</text>
+      <text x="688" y="446" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E3A8A">Serves CLI, TUI, and MCP queries (30-100 ms)</text>
+      <text x="688" y="468" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E3A8A">Returns account_revoked / project_revoked</text>
+      <text x="688" y="490" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1E3A8A">Removes active session immediately on retract</text>
+    </g>
+
+    <g data-bp-node="encrypted-storage">
+      <rect x="670" y="554" width="360" height="178" rx="10" fill="#FAF5FF" stroke="#6D28D9" stroke-width="1.5"/>
+      <text x="688" y="578" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#581C87">Encrypted Storage Layer</text>
+      <text x="688" y="598" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#6B21A8">Per-Project AES-256-GCM DEK (RAM lease &lt;= 5m)</text>
+
+      <rect x="686" y="614" width="160" height="104" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.2"/>
+      <text x="698" y="636" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#581C87">Postgres Index</text>
+      <text x="698" y="656" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Group/Project ACLs</text>
+      <text x="698" y="674" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">HMAC blind search index</text>
+      <text x="698" y="692" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Commit/PR graph</text>
+      <text x="698" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Immediate active retract</text>
+
+      <rect x="856" y="614" width="158" height="104" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.2"/>
+      <text x="868" y="636" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#581C87">Object Store</text>
+      <text x="868" y="656" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Encrypted hot turns</text>
+      <text x="868" y="674" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Redacted diff context</text>
+      <text x="868" y="692" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Project-scoped DEK</text>
+      <text x="868" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">No cold raw payloads</text>
+    </g>
+
+    <g data-bp-node="lineage-engine">
+      <rect x="1066" y="308" width="304" height="424" rx="10" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+      <text x="1082" y="334" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#78350F">Session-to-Commit/PR Lineage</text>
+      <text x="1082" y="356" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#92400E">AI Intent Blame (zero Git trailers)</text>
+
+      <rect x="1080" y="376" width="276" height="132" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+      <text x="1094" y="398" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#78350F">Multi-Signal Correlation</text>
+      <text x="1094" y="420" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">1. Direct git/gh events inside sessions</text>
+      <text x="1094" y="440" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">2. git_branch + base_sha + rel paths</text>
+      <text x="1094" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">3. Patch fingerprint + time window</text>
+      <text x="1094" y="484" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#78350F">Survives git rebase &amp; Squash Merge</text>
+
+      <rect x="1080" y="524" width="276" height="192" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+      <text x="1094" y="546" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#78350F">Two-Way Team Value</text>
+      <text x="1094" y="570" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0F172A">Code -&gt; Conversation</text>
+      <text x="1094" y="588" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">PR review cards &amp; git blame playback</text>
+      <text x="1094" y="614" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0F172A">Conversation -&gt; Code Outcome</text>
+      <text x="1094" y="632" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Tracks Merged, Superseded, Abandoned</text>
+
+      <rect x="1094" y="652" width="74" height="24" rx="12" fill="#DCFCE7" stroke="#047857" stroke-width="1.2"/>
+      <text x="1131" y="668" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#14532D">Merged</text>
+
+      <rect x="1178" y="652" width="72" height="24" rx="12" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+      <text x="1214" y="668" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E3A8A">Active</text>
+
+      <rect x="1260" y="652" width="84" height="24" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+      <text x="1302" y="668" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#334155">Abandoned</text>
+
+      <text x="1094" y="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#78350F">Web viewer available for Guest seats</text>
+    </g>
+
+    <path d="M 850 272 L 850 305" fill="none" stroke="#6D28D9" stroke-width="1.8" marker-end="url(#arrow-purple)" data-bp-edge="admin-control-plane->ingest-query-api" data-bp-from="admin-control-plane" data-bp-to="ingest-query-api" data-bp-label="RBAC and revoke policy"/>
+    <text x="860" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#4C1D95">RBAC &amp; revoke policy</text>
+
+    <path d="M 850 514 L 850 551" fill="none" stroke="#6D28D9" stroke-width="1.8" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)" data-bp-edge="ingest-query-api->encrypted-storage" data-bp-from="ingest-query-api" data-bp-to="encrypted-storage" data-bp-label="DEK encrypted read/write"/>
+    <text x="860" y="538" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#581C87">DEK read / write</text>
+
+    <path d="M 1030 412 L 1063 412" fill="none" stroke="#B45309" stroke-width="1.8" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)" data-bp-edge="ingest-query-api->lineage-engine" data-bp-from="ingest-query-api" data-bp-to="lineage-engine" data-bp-label="Session events and badges"/>
+    <path d="M 1030 642 L 1063 642" fill="none" stroke="#B45309" stroke-width="1.8" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)" data-bp-edge="lineage-engine->encrypted-storage" data-bp-from="lineage-engine" data-bp-to="encrypted-storage" data-bp-label="Lineage graph storage"/>
+  </g>
+
+  <path d="M 514 342 L 667 342" fill="none" stroke="#C2410C" stroke-width="2" marker-end="url(#arrow-orange)" data-bp-edge="redaction-egress->ingest-query-api" data-bp-from="redaction-egress" data-bp-to="ingest-query-api" data-bp-label="TLS 1.3 real-time ingest"/>
+  <rect x="542" y="314" width="102" height="22" rx="4" fill="#FFF7ED" stroke="#C2410C" stroke-width="1"/>
+  <text x="593" y="329" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#7C2D12">TLS 1.3 Ingest</text>
+
+  <path d="M 517 444 L 667 444" fill="none" stroke="#334155" stroke-width="1.8" marker-start="url(#arrow-slate)" marker-end="url(#arrow-slate)" data-bp-edge="recall-team-ext->ingest-query-api" data-bp-from="recall-team-ext" data-bp-to="ingest-query-api" data-bp-label="Auth, opt-in, revoke status"/>
+  <rect x="540" y="416" width="106" height="22" rx="4" fill="#F8FAFC" stroke="#475569" stroke-width="1"/>
+  <text x="593" y="431" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#0F172A">Opt-In / Revoke</text>
+
+  <path d="M 517 604 L 592 604 L 592 492 L 667 492" fill="none" stroke="#1D4ED8" stroke-width="2" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" data-bp-edge="federated-merger->ingest-query-api" data-bp-from="federated-merger" data-bp-to="ingest-query-api" data-bp-label="Federated HTTPS query and 0s retract"/>
+  <rect x="540" y="544" width="106" height="34" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+  <text x="593" y="558" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#1E3A8A">HTTPS Query</text>
+  <text x="593" y="572" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#1E40AF">+ Active Retract</text>
+
+  <g data-bp-node="enterprise-integrations">
+    <rect x="32" y="794" width="1356" height="126" rx="12" fill="#1E293B" stroke="#0F172A" stroke-width="1.5"/>
+    <text x="52" y="814" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#F8FAFC">EXTERNAL ENTERPRISE INTEGRATIONS</text>
+
+    <g data-bp-node="enterprise-kms">
+      <rect x="50" y="826" width="440" height="78" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="2"/>
+      <rect x="64" y="838" width="52" height="20" rx="4" fill="#6D28D9"/>
+      <text x="90" y="852" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">BYOK</text>
+      <text x="126" y="853" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">BYOK KMS (Enterprise) or Tenant KMS (Cloud)</text>
+      <text x="64" y="876" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Revoking grant blinds server within 5m RAM DEK lease.</text>
+      <text x="64" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Zero-Training guarantee &amp; independent KMS audit trails</text>
+    </g>
+
+    <g data-bp-node="git-forge">
+      <rect x="514" y="826" width="470" height="78" rx="8" fill="#FFFFFF" stroke="#FCD34D" stroke-width="2"/>
+      <rect x="528" y="838" width="44" height="20" rx="4" fill="#B45309"/>
+      <text x="550" y="852" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">GIT</text>
+      <text x="582" y="853" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Corporate Git Forge (GitHub / GitLab Commits &amp; PRs)</text>
+      <text x="528" y="876" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Webhooks and APIs feed commit SHAs, diffs, and PR state to Lineage Engine</text>
+      <text x="528" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Zero Git commit-message trailers required from developers</text>
+    </g>
+
+    <g data-bp-node="enterprise-sso">
+      <rect x="1008" y="826" width="362" height="78" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="2"/>
+      <rect x="1022" y="838" width="46" height="20" rx="4" fill="#1D4ED8"/>
+      <text x="1045" y="852" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">SSO</text>
+      <text x="1078" y="853" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Enterprise Identity (OIDC / SAML)</text>
+      <text x="1022" y="876" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Provisions closed-tenant accounts and Group roles</text>
+      <text x="1022" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#334155">Deactivation blocks new reads immediately</text>
+    </g>
+  </g>
+
+  <path d="M 736 735 L 736 772 L 320 772 L 320 823" fill="none" stroke="#6D28D9" stroke-width="2" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)" data-bp-edge="encrypted-storage->enterprise-kms" data-bp-from="encrypted-storage" data-bp-to="enterprise-kms" data-bp-label="Wrap and unwrap Project DEK"/>
+  <rect x="448" y="761" width="164" height="22" rx="4" fill="#FAF5FF" stroke="#6D28D9" stroke-width="1"/>
+  <text x="530" y="776" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#581C87">Wrap / Unwrap Project DEK</text>
+
+  <path d="M 1180 735 L 1180 772 L 850 772 L 850 823" fill="none" stroke="#B45309" stroke-width="2" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)" data-bp-edge="lineage-engine->git-forge" data-bp-from="lineage-engine" data-bp-to="git-forge" data-bp-label="Commits, PRs, and review cards"/>
+  <rect x="920" y="761" width="176" height="22" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1"/>
+  <text x="1008" y="776" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#78350F">Commits, PRs &amp; Review Cards</text>
+
+  <path d="M 1373 215 L 1412 215 L 1412 865 L 1373 865" fill="none" stroke="#1D4ED8" stroke-width="2" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" data-bp-edge="admin-control-plane->enterprise-sso" data-bp-from="admin-control-plane" data-bp-to="enterprise-sso" data-bp-label="OIDC and SAML SSO sync"/>
+  <rect x="1396" y="486" width="32" height="106" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1"/>
+  <text x="1416" y="539" text-anchor="middle" transform="rotate(-90 1416 539)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1E3A8A">OIDC / SAML</text>
+</svg>
