@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-recall}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set Postgres password}
+      POSTGRES_DB: ${POSTGRES_DB:-recall_team}
+    volumes:
+      - recall_team_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-recall} -d ${POSTGRES_DB:-recall_team}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  team-server:
+    image: ghcr.io/recall-org/team-server:${RECALL_TEAM_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-recall}:${POSTGRES_PASSWORD:?set Postgres password}@postgres:5432/${POSTGRES_DB:-recall_team}}
+      RECALL_TEAM_DB_TLS_MODE: ${RECALL_TEAM_DB_TLS_MODE:-}
+      RECALL_TEAM_DB_CA_CERT: ${RECALL_TEAM_DB_CA_CERT:-}
+      RECALL_TEAM_WEBHOOK_INLINE_BUDGET_MS: ${RECALL_TEAM_WEBHOOK_INLINE_BUDGET_MS:-1500}
+      RECALL_TEAM_INGEST_V2_CHUNKS: ${RECALL_TEAM_INGEST_V2_CHUNKS:-true}
+      RECALL_TEAM_SHUTDOWN_TIMEOUT_SECS: ${RECALL_TEAM_SHUTDOWN_TIMEOUT_SECS:-25}
+      RECALL_TEAM_MASTER_KEY_HEX: ${RECALL_TEAM_MASTER_KEY_HEX:?set 64-character hex master key}
+      RECALL_TEAM_GITHUB_WEBHOOK_SECRET: ${RECALL_TEAM_GITHUB_WEBHOOK_SECRET:-}
+      RECALL_TEAM_PUBLIC_BASE_URL: ${RECALL_TEAM_PUBLIC_BASE_URL:-http://127.0.0.1:${RECALL_TEAM_PORT:-8080}}
+      RECALL_TEAM_UI_BASE_URL: ${RECALL_TEAM_UI_BASE_URL:-}
+      RECALL_TEAM_CORS_ORIGINS: ${RECALL_TEAM_CORS_ORIGINS:-}
+      RECALL_TEAM_LOG_FORMAT: ${RECALL_TEAM_LOG_FORMAT:-json}
+      RUST_LOG: ${RUST_LOG:-recall_team_server=info,tower_http=info}
+      RECALL_TEAM_REQUEST_TIMEOUT_SECS: ${RECALL_TEAM_REQUEST_TIMEOUT_SECS:-30}
+      RECALL_TEAM_INGEST_TIMEOUT_SECS: ${RECALL_TEAM_INGEST_TIMEOUT_SECS:-300}
+      RECALL_TEAM_DEK_TTL_SECS: ${RECALL_TEAM_DEK_TTL_SECS:-300}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  team-ui:
+    image: ghcr.io/recall-org/team-ui:${RECALL_TEAM_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      team-server:
+        condition: service_healthy
+    environment:
+      TEAM_SERVER_UPSTREAM: ${TEAM_SERVER_UPSTREAM:-http://team-server:8080}
+    ports:
+      - "${RECALL_TEAM_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz | grep -q ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  recall_team_pgdata:

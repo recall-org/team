@@ -19,8 +19,8 @@ Keep the commit SHA, workflow run URL, toolchain version, file digests, and test
 Run **Client archives** on the reviewed commit after CI passes. Download the `client-release` artifact from GitHub Actions.
 Use the same procedure for prereleases and stable versions. The workflow builds unsigned archives and publishes nothing.
 
-- Match all four archive names to `recall-team-v<version>-<target>` and the suffixes in the guide.
-  Compare all four SHA-256 values with `checksums.txt`. Require only the client executable, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt` at each archive root.
+- Match all five archive names to `recall-team-v<version>-<target>` and the suffixes in the guide.
+  Compare all five SHA-256 values with `checksums.txt`. Require only the client executable, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt` at each archive root.
 - On each native runner, compare `cargo tree --locked -p recall-team --target <target> -e normal,features` with the platform notices.
   The generator includes normal dependencies and procedural macros. It excludes server-only, test, and build-tool dependencies.
   Inspect build scripts for linked code outside this graph. Review changed license files, nested notices, and generated data on every dependency update.
@@ -42,7 +42,7 @@ For Linux, verify the detached signature over the final `checksums.txt` with the
 
 Use only trusted output from the reviewed build for `--binary`. The packager runs that file.
 On the matching runner, run `python3 scripts/package-client-archive.py --binary <signed-client> --target <target> --out-dir <empty-directory>`.
-Recompute `checksums.txt` from the four final sidecars. Repeat the audit on the final archives.
+Recompute `checksums.txt` from the five final sidecars. Repeat the audit on the final archives.
 Never substitute unsigned workflow checksums after signing.
 
 Test each platform in a disposable standard user account. Use an empty index and no Team account.
@@ -65,10 +65,12 @@ Record the archive, digest, executable path, version, service state, and worker 
 
 ## Publish the release
 
-Create the Git tag `v<version>` on `recall-org/team` and attach the four final archives, `checksums.txt`, `LICENSE.txt`, and the four `THIRD-PARTY-NOTICES-<target>.txt` files to the GitHub release.
+Create and push an annotated Git tag `v<version>` on `recall-org/team` after `Cargo.toml` matches `<version>` on `main`.
+The `Release` workflow (`.github/workflows/release.yml`) validates the SemVer tag, `Cargo.toml`, `LICENSE` parity, `recall-team --recall-extension-manifest`, and immutability of any existing release.
+It builds all five unsigned platform client archives, publishes multi-arch `ghcr.io/recall-org/team-server` and `ghcr.io/recall-org/team-ui` images to GHCR after all client and image builds succeed, and publishes the GitHub release immediately with `checksums.txt`, `LICENSE.txt`, and the five `THIRD-PARTY-NOTICES-<target>.txt` files.
+Prerelease tags mark the GitHub release as `Pre-release` and skip the `:latest` container tag.
 
-Publish a direct-download prerelease first. Mark it as a prerelease and keep it out of Latest and the catalog.
-Test anonymous downloads and digests before any stable rollout. Repeat on the first stable release.
-After approval, register the release source, description, and complete first stable version in `recall-org/extensions`.
-For later stable releases, run `catalog-sync.yml` with `team` and the public tag.
+Publish a prerelease tag first and test anonymous downloads, digests, and container startup before any stable rollout.
+If a release requires platform-signed binaries, do not push a `v<version>` tag or pre-populate a draft for `.github/workflows/release.yml`, because the workflow overwrites existing draft assets with unsigned builds and publishes immediately. Instead, build candidates through `Client archives` (`workflow_dispatch`), complete the signing and local verification steps above, and publish the signed assets manually under a new tag.
+After a stable release passes checks, register `team` in `recall-org/extensions` (`registry.json`) and run `catalog-sync.yml` with `team` and the stable tag.
 Test `recall ext install team`, `recall ext upgrade team`, `recall ext upgrade`, and `recall ext remove team` without signing in.

@@ -28,6 +28,8 @@ jobs:
             target: aarch64-apple-darwin
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
@@ -68,9 +70,9 @@ jobs:
       - working-directory: candidate
         run: |
           cp ../distribution/{LICENSE.txt,README.md,RELEASE-NOTES.md} .
-          test "$(find . -name 'THIRD-PARTY-NOTICES-*.txt' | wc -l)" -eq 4
-          cat ./*.sha256 > checksums.txt
-          test "$(wc -l < checksums.txt)" -eq 4
+          test "$(find . -name 'THIRD-PARTY-NOTICES-*.txt' | wc -l)" -eq 5
+          cat ./*.sha256 | LC_ALL=C sort -k2 > checksums.txt
+          test "$(wc -l < checksums.txt)" -eq 5
           sha256sum --strict --check checksums.txt
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
