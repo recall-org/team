@@ -14,6 +14,7 @@ Replace ARCHIVE with its path and SHA256 with the corresponding 64 hexadecimal c
 | Mac with Apple silicon | `aarch64-apple-darwin.tar.gz` |
 | Mac with Intel processor | `x86_64-apple-darwin.tar.gz` |
 | Linux x86-64 with glibc | `x86_64-unknown-linux-gnu.tar.gz` |
+| Linux arm64 with glibc | `aarch64-unknown-linux-gnu.tar.gz` |
 | Windows x86-64 | `x86_64-pc-windows-msvc.zip` |
 
 Run these commands as the intended user. They also work offline.

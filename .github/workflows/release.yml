@@ -1,0 +1,343 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to verify and publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  RELEASE_REF: refs/tags/${{ inputs.tag || github.ref_name }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      short_sha: ${{ steps.meta.outputs.short_sha }}
+      version: ${{ steps.meta.outputs.version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_REF }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify SemVer tag, Cargo manifest, and license parity
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((alpha|beta|rc)\.[1-9][0-9]*))?$ ]]; then
+            echo "::error::Invalid SemVer release tag: $RELEASE_TAG"
+            exit 1
+          fi
+          version="${RELEASE_TAG#v}"
+          manifest_version="$(python3 -c 'import tomllib; d=tomllib.load(open("Cargo.toml","rb")); print(d.get("workspace",{}).get("package",{}).get("version",""))')"
+          if [[ -z "$manifest_version" || "$manifest_version" != "$version" ]]; then
+            echo "::error::Tag version $version does not match Cargo.toml version ${manifest_version:-missing}"
+            exit 1
+          fi
+          head_sha="$(git rev-parse HEAD)"
+          tagged_sha="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          if [[ "$head_sha" != "$tagged_sha" ]]; then
+            echo "::error::Checked out commit $head_sha does not match tag $RELEASE_TAG ($tagged_sha)"
+            exit 1
+          fi
+          if ! cmp -s LICENSE distribution/LICENSE.txt; then
+            echo "::error::distribution/LICENSE.txt does not match LICENSE"
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$RELEASE_TAG" --json isDraft -q .isDraft)" != "true" ]]; then
+              echo "::error::Release $RELEASE_TAG is already published; immutable release assets and image tags cannot be replaced."
+              exit 1
+            fi
+          fi
+          is_prerelease="false"
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            is_prerelease="true"
+          fi
+          {
+            echo "sha=$head_sha"
+            echo "short_sha=${head_sha:0:12}"
+            echo "version=$version"
+            echo "is_prerelease=$is_prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Audit dependencies and verify extension manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install cargo-audit --locked --version 0.22.2
+          cargo audit --file Cargo.lock
+          cargo run --locked -p recall-team -- --recall-extension-manifest > manifest.json
+          python3 - <<'PYTHON'
+          import json, os, re
+          from pathlib import Path
+          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          semver = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(alpha|beta|rc)\.[1-9][0-9]*)?"
+          assert manifest["name"] == "team", manifest
+          assert manifest["version"] == os.environ["RELEASE_TAG"][1:], manifest
+          assert manifest["protocol"] == 2, manifest
+          assert manifest["service_version"] == 1, manifest
+          assert re.fullmatch(semver, manifest["min_recall"]), manifest
+          print(json.dumps(manifest, sort_keys=True))
+          PYTHON
+
+  build-client:
+    needs: verify
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - name: Verify checkout SHA
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "${{ needs.verify.outputs.sha }}"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python scripts/package-client-archive.py --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-team-${{ matrix.target }}
+          path: |
+            target/dist/recall-team-v*-${{ matrix.target }}.*
+            target/dist/THIRD-PARTY-NOTICES-${{ matrix.target }}.txt
+          if-no-files-found: error
+
+  build-images:
+    needs: verify
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: amd64
+            platform: linux/amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            platform: linux/arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - name: Verify checkout SHA
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "${{ needs.verify.outputs.sha }}"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push team-server image digest
+        id: server_image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: ${{ matrix.platform }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/recall-org/team
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.version=${{ needs.verify.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.verify.outputs.sha }}
+          outputs: type=image,name=ghcr.io/recall-org/team-server,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=team-server-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=team-server-${{ matrix.arch }}
+
+      - name: Build and push team-ui image digest
+        id: ui_image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./web
+          file: ./web/Dockerfile
+          platforms: ${{ matrix.platform }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/recall-org/team
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.version=${{ needs.verify.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.verify.outputs.sha }}
+          outputs: type=image,name=ghcr.io/recall-org/team-ui,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=team-ui-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=team-ui-${{ matrix.arch }}
+
+      - name: Record image digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p digests
+          printf '%s\n' "${{ steps.server_image.outputs.digest }}" > "digests/team-server-${{ matrix.arch }}"
+          printf '%s\n' "${{ steps.ui_image.outputs.digest }}" > "digests/team-ui-${{ matrix.arch }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-digests-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+
+  merge-images:
+    needs: [verify, build-client, build-images]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-digests-*
+          merge-multiple: true
+          path: digests
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish multi-arch image manifests
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          SHORT_SHA: ${{ needs.verify.outputs.short_sha }}
+          IS_PRERELEASE: ${{ needs.verify.outputs.is_prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for image in team-server team-ui; do
+            amd64_digest="$(tr -d '\r\n' < "digests/${image}-amd64")"
+            arm64_digest="$(tr -d '\r\n' < "digests/${image}-arm64")"
+            repo="ghcr.io/recall-org/${image}"
+            tags=(
+              -t "${repo}:${VERSION}"
+              -t "${repo}:sha-${SHORT_SHA}"
+            )
+            if [[ "$IS_PRERELEASE" == "false" ]]; then
+              tags+=(-t "${repo}:latest")
+            fi
+            docker buildx imagetools create "${tags[@]}" \
+              "${repo}@${amd64_digest}" \
+              "${repo}@${arm64_digest}"
+            docker buildx imagetools inspect "${repo}:${VERSION}"
+          done
+
+  release:
+    needs: [verify, build-client, merge-images]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      IS_PRERELEASE: ${{ needs.verify.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          sparse-checkout: distribution
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: recall-team-*
+          merge-multiple: true
+          path: dist
+      - name: Assemble checksums and verify client archives
+        working-directory: dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp ../distribution/LICENSE.txt .
+          test "$(find . -maxdepth 1 -name 'THIRD-PARTY-NOTICES-*.txt' | wc -l)" -eq 5
+          cat ./*.sha256 | LC_ALL=C sort -k2 > checksums.txt
+          test "$(wc -l < checksums.txt)" -eq 5
+          sha256sum --strict --check checksums.txt
+      - name: Publish GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets=(
+            "dist/recall-team-v${VERSION}-aarch64-apple-darwin.tar.gz"
+            "dist/recall-team-v${VERSION}-x86_64-apple-darwin.tar.gz"
+            "dist/recall-team-v${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+            "dist/recall-team-v${VERSION}-aarch64-unknown-linux-gnu.tar.gz"
+            "dist/recall-team-v${VERSION}-x86_64-pc-windows-msvc.zip"
+            "dist/checksums.txt"
+            "dist/LICENSE.txt"
+            "dist/THIRD-PARTY-NOTICES-aarch64-apple-darwin.txt"
+            "dist/THIRD-PARTY-NOTICES-x86_64-apple-darwin.txt"
+            "dist/THIRD-PARTY-NOTICES-x86_64-unknown-linux-gnu.txt"
+            "dist/THIRD-PARTY-NOTICES-aarch64-unknown-linux-gnu.txt"
+            "dist/THIRD-PARTY-NOTICES-x86_64-pc-windows-msvc.txt"
+          )
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          flags=()
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            flags+=(--prerelease --latest=false)
+          else
+            flags+=(--latest)
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$RELEASE_TAG" --json isDraft -q .isDraft)" != "true" ]]; then
+              echo "::error::Release $RELEASE_TAG is already published; assets cannot be replaced."
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" --clobber "${assets[@]}"
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --verify-tag \
+              --draft \
+              --title "$RELEASE_TAG" \
+              --generate-notes \
+              ${flags[@]+"${flags[@]}"}
+          fi
+          gh release edit "$RELEASE_TAG" --draft=false ${flags[@]+"${flags[@]}"}

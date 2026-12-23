@@ -36,11 +36,30 @@ API contracts, deployment guides, capacity reports, and release procedures live 
 
 ## Self-Hosted Two-Image Deployment
 
-Run `make` in the repository root to list all targets for builds, CLI generation, web UI builds, quality gates, client packaging, and Docker Compose. Use Make for local development, or run Docker Compose directly for custom deployments.
+### Quick start with prebuilt images
 
-### Start the local stack with Make
+Use `deploy/quickstart/docker-compose.yml` to run prebuilt multi-arch images from GHCR without building from source. For a prerelease tag, set `RECALL_TEAM_IMAGE_TAG` to that exact version because prereleases do not update `:latest`.
 
-Run these steps from the repository root on a host with Docker Compose. The stack starts PostgreSQL 17, `team-server`, and `team-ui`.
+```bash
+curl -fsSLO https://raw.githubusercontent.com/recall-org/team/main/deploy/quickstart/docker-compose.yml
+umask 077
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+RECALL_TEAM_MASTER_KEY_HEX=$(openssl rand -hex 32)
+RECALL_TEAM_GITHUB_WEBHOOK_SECRET=$(openssl rand -hex 24)
+RECALL_TEAM_PUBLIC_BASE_URL=http://127.0.0.1:8080
+EOF
+docker compose up -d --wait
+docker compose exec team-server recall-team-server admin provision-owner \
+  --tenant "Acme Engineering" \
+  --email "admin@acme.internal"
+```
+
+Sign in at `http://127.0.0.1:8080/login` with the returned `admin_token`, add a repository group at `/admin/groups`, and install `recall-team` from [GitHub Releases](https://github.com/recall-org/team/releases).
+
+### Start the local stack from source with Make
+
+Run `make` in the repository root to list build, CLI, UI, check, packaging, and Compose targets.
 
 1. Start PostgreSQL 17, `team-server`, and `team-ui`:
 
@@ -233,7 +252,7 @@ Both `recall-team` and `recall-team-server admin` trust the operating-system cer
 
 ### Prepare a public client release
 
-Follow the [client release procedure](docs/client-release.md) for every candidate, including prereleases. The `Client archives` workflow builds unsigned candidates for review and publishes nothing. Complete the review checklist before you publish an archive in a GitHub release.
+Follow the [client release procedure](docs/client-release.md) for every candidate, including prereleases. Pushing a SemVer tag `v<version>` runs `.github/workflows/release.yml`, which validates the tag and `Cargo.toml`, builds five platform client archives, publishes multi-arch `ghcr.io/recall-org/team-server` and `ghcr.io/recall-org/team-ui` images, and creates the GitHub release. The `Client archives` workflow validates Linux client packaging on pull requests without publishing.
 
 ## License
 
