@@ -16,8 +16,7 @@ Keep the commit SHA, workflow run URL, toolchain version, file digests, and test
 
 ## Build and audit each candidate
 
-Run **Client archives** on the reviewed commit after CI passes. Download the `client-release` artifact from GitHub Actions.
-Use the same procedure for prereleases and stable versions. The workflow builds unsigned archives and publishes nothing.
+Run **Client archives** on the reviewed commit after CI passes. The workflow builds unsigned Linux archives (`x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`) without publishing. Build macOS and Windows archives through `.github/workflows/release.yml` on a tag or locally with `make package-client`.
 
 - Match all five archive names to `recall-team-v<version>-<target>` and the suffixes in the guide.
   Compare all five SHA-256 values with `checksums.txt`. Require only the client executable, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt` at each archive root.
@@ -71,6 +70,6 @@ It builds all five unsigned platform client archives, publishes multi-arch `ghcr
 Prerelease tags mark the GitHub release as `Pre-release` and skip the `:latest` container tag.
 
 Publish a prerelease tag first and test anonymous downloads, digests, and container startup before any stable rollout.
-If a release requires platform-signed binaries, do not push a `v<version>` tag or pre-populate a draft for `.github/workflows/release.yml`, because the workflow overwrites existing draft assets with unsigned builds and publishes immediately. Instead, build candidates through `Client archives` (`workflow_dispatch`), complete the signing and local verification steps above, and publish the signed assets manually under a new tag.
+If a release requires platform-signed binaries, do not push a `v<version>` tag or pre-populate a draft for `.github/workflows/release.yml`, because the workflow overwrites existing draft assets with unsigned builds and publishes immediately. Instead, build the five platform candidates locally with `make package-client` (or take the Linux candidates from `Client archives`), complete the signing and local verification steps above, and publish the signed assets manually under a new tag.
 After a stable release passes checks, register `team` in `recall-org/extensions` (`registry.json`) and run `catalog-sync.yml` with `team` and the stable tag.
 Test `recall ext install team`, `recall ext upgrade team`, `recall ext upgrade`, and `recall ext remove team` without signing in.

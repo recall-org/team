@@ -252,7 +252,7 @@ Both `recall-team` and `recall-team-server admin` trust the operating-system cer
 
 ### Prepare a public client release
 
-Follow the [client release procedure](docs/client-release.md) for every candidate, including prereleases. Pushing a SemVer tag `v<version>` runs `.github/workflows/release.yml`, which validates the tag and `Cargo.toml`, builds five platform client archives, publishes multi-arch `ghcr.io/recall-org/team-server` and `ghcr.io/recall-org/team-ui` images, and creates the GitHub release. The `Client archives` workflow validates unsigned client packaging on pull requests without publishing.
+Follow the [client release procedure](docs/client-release.md) for every candidate, including prereleases. Pushing a SemVer tag `v<version>` runs `.github/workflows/release.yml`, which validates the tag and `Cargo.toml`, builds five platform client archives, publishes multi-arch `ghcr.io/recall-org/team-server` and `ghcr.io/recall-org/team-ui` images, and creates the GitHub release. The `Client archives` workflow validates Linux client packaging on pull requests without publishing.
 
 ## License
 
