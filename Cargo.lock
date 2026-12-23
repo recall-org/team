@@ -1468,7 +1468,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "recall-team"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "anyhow",
  "axum",
@@ -1495,7 +1495,7 @@ dependencies = [
 
 [[package]]
 name = "recall-team-server"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -2013,7 +2013,7 @@ dependencies = [
 
 [[package]]
 name = "team-proto"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "hex",
  "hmac 0.12.1",
