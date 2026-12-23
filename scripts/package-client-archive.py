@@ -83,6 +83,8 @@ def main() -> int:
         for crate in ("recall-team", "team-proto"):
             for source in sorted((Path("crates") / crate / "src").rglob("*.rs")):
                 flags.append(f"--remap-path-prefix={source}=client{len(flags)}")
+        if sys.platform == "win32":
+            flags.extend(["-C", "link-arg=/DEBUG:NONE"])
         env = dict(os.environ, TEAM_NOTICES=str(notice_path),
                    CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags),
                    CARGO_PROFILE_RELEASE_STRIP="symbols")
