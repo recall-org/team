@@ -58,9 +58,11 @@ def main() -> int:
     parser.add_argument("--target", default=None)
     args = parser.parse_args()
 
-    target = detect_target()
-    if args.target and args.target != target:
-        raise SystemExit(f"Expected {args.target}, but rustc runs on {target}.")
+    host_target = detect_target()
+    target = args.target or host_target
+    cross = target != host_target
+    if cross and not (host_target.endswith("-apple-darwin") and target.endswith("-apple-darwin")):
+        raise SystemExit(f"Unsupported cross-compilation from {host_target} to {target}.")
     args.out_dir = args.out_dir.resolve()
     if args.binary:
         args.binary = args.binary.resolve()
@@ -94,12 +96,12 @@ def main() -> int:
             env["CFLAGS"] = " ".join(f"/clang:-ffile-prefix-map={path}=." for path in prefixes)
         else:
             env["CFLAGS"] = " ".join(f"-ffile-prefix-map={path}=." for path in paths)
-        subprocess.run(
-            ["cargo", "rustc", "--release", "--locked", "-p", "recall-team",
-             "--target-dir", "target", "--", "--cfg", "team_distribution"],
-            env=env, check=True,
-        )
-        binary = ROOT / "target" / "release" / exe
+        cmd = ["cargo", "rustc", "--release", "--locked", "-p", "recall-team"]
+        if cross:
+            cmd.extend(["--target", target])
+        cmd.extend(["--target-dir", "target", "--", "--cfg", "team_distribution"])
+        subprocess.run(cmd, env=env, check=True)
+        binary = ROOT / "target" / (target if cross else ".") / "release" / exe
     binary = binary.resolve()
     if not binary.is_file():
         raise SystemExit(f"binary not found: {binary}")
@@ -108,20 +110,28 @@ def main() -> int:
         check_public_file(data, paths)
     for name in ("README.md", "RELEASE-NOTES.md"):
         check_public_file((ROOT / "distribution" / name).read_bytes(), paths)
-    if subprocess.check_output([str(binary), "license"]) != license_text + b"\n" + notices:
-        raise SystemExit("The embedded client license or notices differ from this build.")
+    if cross:
+        expected_arch = "arm64" if target.startswith("aarch64-") else "x86_64"
+        archs = subprocess.check_output(["lipo", "-archs", str(binary)], text=True).split()
+        if archs != [expected_arch]:
+            raise SystemExit(f"Expected Mach-O arch {expected_arch}, got {archs}.")
+        if license_text not in payload or notices not in payload:
+            raise SystemExit("The embedded client license or notices are missing from the cross-compiled build.")
+    else:
+        if subprocess.check_output([str(binary), "license"]) != license_text + b"\n" + notices:
+            raise SystemExit("The embedded client license or notices differ from this build.")
 
-    manifest = json.loads(
-        subprocess.check_output([str(binary), "--recall-extension-manifest"], text=True)
-    )
-    if (
-        manifest.get("name") != "team"
-        or manifest.get("version") != version
-        or manifest.get("protocol") != 2
-        or manifest.get("service_version") != 1
-        or manifest.get("min_recall") != "1.2.0"
-    ):
-        raise SystemExit("The Team manifest does not match the client release.")
+        manifest = json.loads(
+            subprocess.check_output([str(binary), "--recall-extension-manifest"], text=True)
+        )
+        if (
+            manifest.get("name") != "team"
+            or manifest.get("version") != version
+            or manifest.get("protocol") != 2
+            or manifest.get("service_version") != 1
+            or manifest.get("min_recall") != "1.2.0"
+        ):
+            raise SystemExit("The Team manifest does not match the client release.")
     files = {exe: payload, "LICENSE.txt": license_text, "THIRD-PARTY-NOTICES.txt": notices}
     stem = f"recall-team-v{version}-{target}"
     if target.endswith("windows-msvc"):
